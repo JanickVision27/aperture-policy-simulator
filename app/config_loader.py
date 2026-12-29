@@ -26,7 +26,12 @@ class ConfigLoader:
             return yaml.safe_load(f)
 
     def list_companies(self) -> list:
-        """Return metadata for every configured company (without secret keys)."""
+        """Return metadata for every configured company.
+
+        Includes the division secret key, active mode, maturity threshold, and
+        the curated `allowed_packages` list. Full package objects are enriched
+        by the API layer (which has access to the package repository).
+        """
         companies_dir = self.config_dir / "companies"
         companies = []
         if not companies_dir.exists():
@@ -39,6 +44,8 @@ class ConfigLoader:
                     "company_id": data.get("company_id", yaml_path.stem),
                     "company_name": data.get("company_name", ""),
                     "mode": data.get("mode", "block"),
+                    "secret_key": data.get("secret_key", ""),
+                    "min_age_days": data.get("min_age_days"),
                     "allowed_packages": data.get("allowed_packages", []),
                 }
             )

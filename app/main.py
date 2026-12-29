@@ -63,8 +63,40 @@ def get_package(package_id: str):
 
 @app.get("/companies")
 def list_companies():
-    """Return division metadata (curated package lists and active modes)."""
-    return config_loader.list_companies()
+    """Return division metadata with full curated package objects.
+
+    Each company object includes its metadata, secret key, current mode,
+    maturity threshold, the curated `allowed_packages` ids, and a `packages`
+    array of full package objects annotated with a human-readable `tag` and a
+    `status` of either 'pass' or 'warn_or_block'.
+    """
+    eval_date = "2026-04-15"
+    companies = config_loader.list_companies()
+    for company in companies:
+        company_policy = config_loader.load_company_policy(company["company_id"])
+        company_packages = []
+        for package_id in company.get("allowed_packages", []):
+            pkg = repo.get_package_by_id(package_id)
+            if not pkg:
+                continue
+            tag, status = evaluator.classify_package(pkg, company_policy, eval_date)
+            age_days = evaluator.calculate_package_age_days(pkg.release_date, eval_date)
+            company_packages.append(
+                {
+                    "id": pkg.id,
+                    "name": pkg.name,
+                    "version": pkg.version,
+                    "release_date": pkg.release_date,
+                    "release_type": pkg.release_type,
+                    "license": pkg.license,
+                    "publisher": pkg.publisher,
+                    "age_days": age_days,
+                    "tag": tag,
+                    "status": status,
+                }
+            )
+        company["packages"] = company_packages
+    return companies
 
 
 @app.post("/evaluate")
