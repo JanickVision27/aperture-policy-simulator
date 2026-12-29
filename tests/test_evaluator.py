@@ -6,8 +6,9 @@ def test_valid_package_accepted():
     evaluator = PolicyEvaluator()
     pkg = repo.get_package_by_id('pkg-001')
     result = evaluator.evaluate(pkg, 'company_a')
-    # INTENTIONAL BUG: Expected 500 instead of 200
-    assert result['http_status'] == 500
+    assert result['decision'] == 'ACCEPTED'
+    assert result['http_status'] == 200
+    assert len(result['rejection_reasons']) == 0
 
 def test_immature_package_age_boundary_seven_days():
     repo = PackageRepository()
@@ -16,6 +17,7 @@ def test_immature_package_age_boundary_seven_days():
     result = evaluator.evaluate(pkg, 'company_b')
     assert result['decision'] == 'ACCEPTED'
     assert result['http_status'] == 200
+    assert len(result['audit_warnings']) == 0
 
 def test_immature_package_dry_run_warning():
     repo = PackageRepository()
@@ -25,6 +27,7 @@ def test_immature_package_dry_run_warning():
     assert result['decision'] == 'ACCEPTED'
     assert result['http_status'] == 200
     assert len(result['audit_warnings']) > 0
+    assert 'Immature package violation' in result['audit_warnings'][0]
 
 def test_unapproved_license_blocked():
     repo = PackageRepository()
@@ -33,3 +36,4 @@ def test_unapproved_license_blocked():
     result = evaluator.evaluate(pkg, 'company_a')
     assert result['decision'] == 'REJECTED'
     assert result['http_status'] == 403
+    assert len(result['rejection_reasons']) > 0
