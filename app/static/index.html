@@ -6,7 +6,7 @@
 <title>Project Aperture – Enterprise Policy Automation Gateway</title>
 <style>
   :root {
-    --bg: #f8fafc;
+    --bg: #f1f5f9;
     --panel: #ffffff;
     --slate-50: #f8fafc;
     --slate-100: #f1f5f9;
@@ -18,8 +18,6 @@
     --slate-700: #334155;
     --slate-800: #1e293b;
     --slate-900: #0f172a;
-    --brand: #0f172a;
-    --accent: #334155;
     --green: #16a34a;
     --green-bg: #dcfce7;
     --green-border: #86efac;
@@ -29,8 +27,12 @@
     --red: #dc2626;
     --red-bg: #fee2e2;
     --red-border: #fca5a5;
+    --orange: #ea580c;
+    --orange-bg: #ffedd5;
+    --orange-border: #fdba74;
+    --blue: #2563eb;
     --shadow: 0 1px 3px rgba(15,23,42,.08), 0 1px 2px rgba(15,23,42,.04);
-    --shadow-lg: 0 10px 30px rgba(15,23,42,.08);
+    --shadow-lg: 0 10px 30px rgba(15,23,42,.10);
     --radius: 14px;
   }
 
@@ -44,11 +46,11 @@
     line-height: 1.5;
   }
 
-  /* ---------- Header ---------- */
+  /* ---------- Top Bar ---------- */
   header {
     background: linear-gradient(120deg, var(--slate-900) 0%, var(--slate-800) 100%);
     color: #fff;
-    padding: 18px 28px;
+    padding: 16px 28px;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -57,68 +59,46 @@
     position: sticky;
     top: 0;
     z-index: 50;
+    flex-wrap: wrap;
   }
   header .brand { display: flex; align-items: center; gap: 14px; }
   header .logo {
-    width: 42px; height: 42px;
-    border-radius: 11px;
+    width: 44px; height: 44px;
+    border-radius: 12px;
     background: linear-gradient(135deg, #38bdf8, #6366f1);
     display: flex; align-items: center; justify-content: center;
-    font-size: 22px;
+    font-size: 23px;
     box-shadow: 0 6px 16px rgba(56,189,248,.35);
   }
-  header h1 {
-    font-size: 19px;
-    font-weight: 700;
-    letter-spacing: .3px;
-  }
+  header h1 { font-size: 18px; font-weight: 700; letter-spacing: .3px; }
   header h1 span { color: #7dd3fc; }
   header .sub { font-size: 12px; color: var(--slate-300); font-weight: 500; }
 
-  header .header-right { display: flex; align-items: center; gap: 16px; }
-  .status-pill {
-    display: inline-flex; align-items: center; gap: 8px;
-    background: rgba(34,197,94,.15);
-    border: 1px solid rgba(34,197,94,.4);
-    color: #4ade80;
-    padding: 7px 14px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-  }
-  .status-pill .dot {
-    width: 8px; height: 8px; border-radius: 50%;
-    background: #4ade80;
-    box-shadow: 0 0 0 4px rgba(34,197,94,.25);
-    animation: pulse 2s infinite;
-  }
-  .clock {
-    font-variant-numeric: tabular-nums;
-    font-size: 14px;
-    font-weight: 600;
+  header .header-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .badge-cluster { display: flex; gap: 10px; flex-wrap: wrap; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 8px 13px; border-radius: 999px;
+    font-size: 12px; font-weight: 600;
+    border: 1px solid rgba(255,255,255,.14);
+    background: rgba(255,255,255,.06);
     color: var(--slate-200);
-    background: rgba(255,255,255,.07);
-    padding: 7px 12px;
-    border-radius: 9px;
   }
-
-  @keyframes pulse {
-    0%,100% { box-shadow: 0 0 0 4px rgba(34,197,94,.25); }
-    50% { box-shadow: 0 0 0 8px rgba(34,197,94,.08); }
-  }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .pill.online { border-color: rgba(34,197,94,.5); color: #4ade80; background: rgba(34,197,94,.12); }
+  .pill.online .dot { background: #4ade80; box-shadow: 0 0 0 4px rgba(34,197,94,.25); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100% { box-shadow: 0 0 0 4px rgba(34,197,94,.25);} 50% { box-shadow: 0 0 0 8px rgba(34,197,94,.08);} }
 
   /* ---------- Layout ---------- */
   .split {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 22px;
-    padding: 22px 28px 40px;
-    max-width: 1500px;
+    padding: 22px 28px 44px;
+    max-width: 1520px;
     margin: 0 auto;
   }
-  @media (max-width: 980px) {
-    .split { grid-template-columns: 1fr; }
-  }
+  @media (max-width: 980px) { .split { grid-template-columns: 1fr; } }
 
   .panel {
     background: var(--panel);
@@ -126,21 +106,51 @@
     border-radius: var(--radius);
     box-shadow: var(--shadow);
     overflow: hidden;
+    display: flex;
+    flex-direction: column;
   }
   .panel-header {
-    padding: 16px 20px;
+    padding: 15px 20px;
     border-bottom: 1px solid var(--slate-200);
     display: flex; align-items: center; justify-content: space-between;
     background: var(--slate-50);
   }
-  .panel-header h2 { font-size: 15px; font-weight: 700; color: var(--slate-800); display:flex; align-items:center; gap:8px;}
-  .panel-header .tag {
-    font-size: 11px; font-weight: 600; color: var(--slate-500);
-    background: var(--slate-100); padding: 4px 10px; border-radius: 999px;
-  }
+  .panel-header h2 { font-size: 15px; font-weight: 700; color: var(--slate-800); display:flex; align-items:center; gap:8px; }
+  .panel-header .tag { font-size: 11px; font-weight: 600; color: var(--slate-500); background: var(--slate-100); padding: 4px 10px; border-radius: 999px; }
   .panel-body { padding: 20px; }
 
-  /* ---------- Mode switches ---------- */
+  /* ---------- Guide cards (collapsible) ---------- */
+  .guide {
+    border: 1px solid var(--slate-200);
+    border-radius: 11px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    background: linear-gradient(180deg, var(--slate-50), #fff);
+  }
+  .guide summary {
+    list-style: none;
+    cursor: pointer;
+    padding: 12px 16px;
+    display: flex; align-items: center; gap: 10px;
+    font-weight: 700; font-size: 13.5px; color: var(--slate-800);
+    user-select: none;
+  }
+  .guide summary::-webkit-details-marker { display: none; }
+  .guide summary .g-ico { font-size: 17px; }
+  .guide summary .chev { margin-left: auto; transition: transform .2s; color: var(--slate-400); font-size: 13px; }
+  .guide[open] summary .chev { transform: rotate(90deg); }
+  .guide summary:hover { background: var(--slate-100); }
+  .guide-body { padding: 4px 16px 14px; display: flex; flex-direction: column; gap: 9px; }
+  .guide-step { display: flex; gap: 11px; align-items: flex-start; }
+  .guide-step .num {
+    flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--slate-800); color: #fff; font-size: 12px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .guide-step .gt { font-weight: 700; font-size: 13px; color: var(--slate-800); }
+  .guide-step .gd { font-size: 12px; color: var(--slate-500); }
+
+  /* ---------- Mode cards ---------- */
   .mode-grid { display: flex; flex-direction: column; gap: 12px; }
   .mode-card {
     border: 1px solid var(--slate-200);
@@ -148,154 +158,111 @@
     padding: 14px 16px;
     display: flex; align-items: center; justify-content: space-between;
     background: var(--slate-50);
-    transition: border-color .2s;
+    transition: border-color .2s, box-shadow .25s;
   }
   .mode-card .mc-left { display: flex; flex-direction: column; gap: 2px; }
   .mode-card .mc-name { font-weight: 700; font-size: 14px; color: var(--slate-800); }
   .mode-card .mc-sub { font-size: 11.5px; color: var(--slate-500); }
   .badge {
-    font-size: 11px; font-weight: 700; padding: 5px 11px; border-radius: 999px;
-    border: 1px solid transparent; white-space: nowrap;
+    font-size: 11px; font-weight: 700; padding: 6px 12px; border-radius: 999px;
+    border: 1px solid transparent; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
   }
-  .badge.dry { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
   .badge.block { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+  .badge.dry { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
+  .badge.dry.glow { animation: glow 1.6s ease-in-out infinite; }
+  @keyframes glow {
+    0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,.0); }
+    50% { box-shadow: 0 0 0 5px rgba(250,204,21,.45); }
+  }
 
+  /* ---------- Buttons ---------- */
   .btn {
     cursor: pointer; border: none; border-radius: 9px;
-    font-size: 13px; font-weight: 600; padding: 9px 16px;
+    font-size: 13px; font-weight: 600; padding: 10px 16px;
     transition: transform .08s ease, box-shadow .2s, background .2s;
-    font-family: inherit;
+    font-family: inherit; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
   }
   .btn:active { transform: translateY(1px); }
-  .btn-toggle {
-    background: var(--slate-800); color: #fff;
-  }
-  .btn-toggle:hover { background: var(--slate-700); box-shadow: var(--shadow); }
+  .btn-toggle { background: var(--slate-900); color: #fff; width: 100%; }
+  .btn-toggle:hover { background: var(--slate-800); box-shadow: var(--shadow-lg); }
+  .btn-primary { background: var(--slate-900); color: #fff; width: 100%; }
+  .btn-primary:hover { background: var(--slate-800); box-shadow: var(--shadow-lg); }
+  .btn-secondary { background: #fff; color: var(--slate-700); border: 1px solid var(--slate-300); width: 100%; }
+  .btn-secondary:hover { background: var(--slate-50); border-color: var(--slate-400); }
+  .btn-ghost { background: var(--slate-100); color: var(--slate-700); border: 1px solid var(--slate-300); font-size: 12px; padding: 8px 12px; }
+  .btn-ghost:hover { background: var(--slate-200); }
+  .btn:disabled { opacity: .55; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; margin-top: 6px; }
+  .btn-row .btn { flex: 1; }
 
   /* ---------- Metrics ---------- */
-  .metrics {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-top: 20px;
-  }
-  .metric {
-    background: var(--slate-50);
-    border: 1px solid var(--slate-200);
-    border-radius: 11px;
-    padding: 14px 16px;
-  }
-  .metric .label { font-size: 11px; font-weight: 600; color: var(--slate-500); text-transform: uppercase; letter-spacing: .5px; }
-  .metric .value { font-size: 26px; font-weight: 800; color: var(--slate-900); font-variant-numeric: tabular-nums; }
+  .metrics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-top: 18px; }
+  .metric { background: var(--slate-50); border: 1px solid var(--slate-200); border-radius: 11px; padding: 14px 16px; }
+  .metric .label { font-size: 10.5px; font-weight: 700; color: var(--slate-500); text-transform: uppercase; letter-spacing: .5px; }
+  .metric .value { font-size: 26px; font-weight: 800; color: var(--slate-900); font-variant-numeric: tabular-nums; margin-top: 2px; }
   .metric.green .value { color: var(--green); }
   .metric.yellow .value { color: var(--yellow); }
   .metric.red .value { color: var(--red); }
 
   /* ---------- Audit feed ---------- */
   .feed-wrap { margin-top: 20px; }
-  .feed-title {
-    font-size: 12px; font-weight: 700; color: var(--slate-500);
-    text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px;
-    display: flex; align-items: center; gap: 6px;
-  }
-  .feed {
-    border: 1px solid var(--slate-200);
-    border-radius: 11px;
-    background: var(--slate-50);
-    max-height: 280px;
-    overflow-y: auto;
-    padding: 8px;
-  }
+  .feed-title { font-size: 12px; font-weight: 700; color: var(--slate-500); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+  .feed { border: 1px solid var(--slate-200); border-radius: 11px; background: var(--slate-50); max-height: 270px; overflow-y: auto; padding: 8px; }
   .feed-empty { padding: 18px; text-align: center; color: var(--slate-400); font-size: 13px; }
-  .feed-item {
-    padding: 9px 12px; border-radius: 8px; margin-bottom: 6px;
-    background: #fff; border: 1px solid var(--slate-200);
-    font-size: 12.5px; display: flex; align-items: flex-start; gap: 10px;
-    animation: slideIn .35s ease;
-  }
+  .feed-item { padding: 9px 12px; border-radius: 8px; margin-bottom: 6px; background: #fff; border: 1px solid var(--slate-200); font-size: 12.5px; display: flex; align-items: flex-start; gap: 10px; animation: slideIn .35s ease; }
   @keyframes slideIn { from { opacity: 0; transform: translateY(-6px);} to {opacity:1; transform: translateY(0);} }
-  .feed-item .ft { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+  .feed-item .ft { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; flex: 0 0 auto; }
   .feed-item.green .ft { background: var(--green-bg); color: var(--green); }
   .feed-item.yellow .ft { background: var(--yellow-bg); color: var(--yellow); }
   .feed-item.red .ft { background: var(--red-bg); color: var(--red); }
-  .feed-item .fm { color: var(--slate-600); }
+  .feed-item .fm { color: var(--slate-600); word-break: break-word; }
   .feed-item .fm b { color: var(--slate-800); }
 
   /* ---------- Forms ---------- */
-  .form-group { margin-bottom: 16px; }
-  .form-group label {
-    display: block; font-size: 12px; font-weight: 700;
-    color: var(--slate-600); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .4px;
-  }
+  .form-group { margin-bottom: 15px; }
+  .form-group label { display: block; font-size: 12px; font-weight: 700; color: var(--slate-600); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .4px; }
   select, input[type="text"] {
     width: 100%; padding: 11px 13px; font-size: 14px; font-family: inherit;
     border: 1px solid var(--slate-300); border-radius: 9px; background: #fff;
     color: var(--slate-800); transition: border-color .2s, box-shadow .2s;
   }
-  select:focus, input[type="text"]:focus {
-    outline: none; border-color: var(--slate-500);
-    box-shadow: 0 0 0 3px rgba(100,116,139,.12);
-  }
+  select:focus, input[type="text"]:focus { outline: none; border-color: var(--slate-500); box-shadow: 0 0 0 3px rgba(100,116,139,.12); }
+  .key-row { display: flex; gap: 10px; align-items: stretch; }
+  .key-row input { flex: 1; }
   .key-hint { font-size: 11px; color: var(--slate-400); margin-top: 6px; }
 
-  .pkg-select { display: flex; flex-direction: column; gap: 8px; }
-  .pkg-option {
-    border: 1px solid var(--slate-200); border-radius: 9px; padding: 10px 12px;
-    background: #fff; display: flex; flex-direction: column; gap: 4px; cursor: pointer;
-    transition: border-color .2s, background .2s;
-  }
+  .pkg-select { display: flex; flex-direction: column; gap: 9px; }
+  .pkg-option { border: 1px solid var(--slate-200); border-radius: 10px; padding: 11px 13px; background: #fff; display: flex; flex-direction: column; gap: 5px; cursor: pointer; transition: border-color .2s, background .2s, box-shadow .2s; }
   .pkg-option:hover { border-color: var(--slate-400); background: var(--slate-50); }
   .pkg-option.selected { border-color: var(--slate-700); background: var(--slate-100); box-shadow: 0 0 0 2px rgba(51,65,85,.15); }
   .pkg-option .po-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
   .pkg-option .po-name { font-weight: 700; font-size: 13.5px; color: var(--slate-800); }
   .pkg-option .po-ver { font-size: 11.5px; color: var(--slate-500); }
   .pkg-option .po-meta { font-size: 11px; color: var(--slate-500); }
-  .pkg-badge {
-    font-size: 10.5px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
-    border: 1px solid transparent; white-space: nowrap;
-  }
-  .pkg-badge.ok { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+  .pkg-badge { font-size: 10.5px; font-weight: 700; padding: 4px 9px; border-radius: 999px; border: 1px solid transparent; white-space: nowrap; }
+  .pkg-badge.pass { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
   .pkg-badge.warn { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
-  .pkg-badge.bad { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
-  .pkg-badge.beta { background: #e0e7ff; color: #4f46e5; border-color: #c7d2fe; }
-
-  .actions { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
-  .btn-primary {
-    background: var(--slate-900); color: #fff;
-  }
-  .btn-primary:hover { background: var(--slate-800); box-shadow: var(--shadow-lg); }
-  .btn-secondary {
-    background: #fff; color: var(--slate-700); border: 1px solid var(--slate-300);
-  }
-  .btn-secondary:hover { background: var(--slate-50); border-color: var(--slate-400); }
-  .btn:disabled { opacity: .55; cursor: not-allowed; }
 
   /* ---------- Banner ---------- */
-  .banner {
-    margin-top: 18px; border-radius: 11px; padding: 14px 16px;
-    border: 1.5px solid var(--slate-200); background: var(--slate-50);
-    font-size: 13.5px; font-weight: 600; display: none;
-    align-items: flex-start; gap: 10px;
-  }
+  .banner { margin-top: 18px; border-radius: 11px; padding: 14px 16px; border: 1.5px solid var(--slate-200); background: var(--slate-50); font-size: 13.5px; font-weight: 600; display: none; align-items: flex-start; gap: 10px; }
   .banner.show { display: flex; animation: slideIn .3s ease; }
   .banner.green { background: var(--green-bg); border-color: var(--green-border); color: #166534; }
   .banner.yellow { background: var(--yellow-bg); border-color: var(--yellow-border); color: #854d0e; }
   .banner.yellow.flash { animation: flash 1.2s infinite; }
   .banner.red { background: var(--red-bg); border-color: var(--red-border); color: #991b1b; }
-  @keyframes flash {
-    0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,.7); border-color: var(--yellow-border); }
-    50% { box-shadow: 0 0 0 6px rgba(250,204,21,0); border-color: var(--yellow); }
-  }
+  .banner.orange { background: var(--orange-bg); border-color: var(--orange-border); color: #9a3412; }
+  @keyframes flash { 0%,100% { box-shadow: 0 0 0 0 rgba(250,204,21,.7); border-color: var(--yellow-border);} 50% { box-shadow: 0 0 0 6px rgba(250,204,21,0); border-color: var(--yellow);} }
   .banner .bicon { font-size: 18px; line-height: 1.2; }
   .banner .bbody { flex: 1; }
-  .banner .bsub { font-weight: 500; font-size: 12px; opacity: .85; margin-top: 2px; }
+  .banner .bsub { font-weight: 500; font-size: 12px; opacity: .9; margin-top: 3px; }
 
-  .spinner {
-    display: inline-block; width: 14px; height: 14px;
-    border: 2px solid rgba(255,255,255,.4); border-top-color: #fff;
-    border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 6px;
-  }
-  .spinner.dark { border-color: rgba(51,65,85,.3); border-top-color: var(--slate-700); }
+  /* ---------- Toast ---------- */
+  #toast-wrap { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); z-index: 200; display: flex; flex-direction: column; gap: 10px; align-items: center; pointer-events: none; }
+  .toast { background: var(--slate-900); color: #fff; padding: 12px 18px; border-radius: 10px; font-size: 13px; font-weight: 600; box-shadow: var(--shadow-lg); animation: toastIn .3s ease; max-width: 90vw; }
+  .toast.error { background: var(--red); }
+  @keyframes toastIn { from { opacity: 0; transform: translateY(12px);} to {opacity:1; transform: translateY(0);} }
+
+  .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.4); border-top-color: #fff; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 6px; }
   @keyframes spin { to { transform: rotate(360deg); } }
 </style>
 </head>
@@ -305,13 +272,15 @@
   <div class="brand">
     <div class="logo">🛡️</div>
     <div>
-      <h1>PROJECT APERTURE – <span>ENTERPRISE POLICY AUTOMATION GATEWAY</span></h1>
+      <h1>PROJECT APERTURE — <span>ENTERPRISE POLICY AUTOMATION GATEWAY</span></h1>
       <div class="sub">JFrog Curation-inspired Policy-as-Code Supply Chain Security Gate</div>
     </div>
   </div>
   <div class="header-right">
-    <div class="status-pill"><span class="dot"></span> GATEWAY ONLINE</div>
-    <div class="clock" id="clock">--:--:--</div>
+    <div class="badge-cluster">
+      <div class="pill online"><span class="dot"></span> System Status: 🟢 ONLINE (FastAPI 2.0)</div>
+      <div class="pill">⏱️ Simulated Clock: Evaluation Date: 2026-04-15</div>
+    </div>
   </div>
 </header>
 
@@ -325,47 +294,45 @@
     </div>
     <div class="panel-body">
 
+      <!-- Manager guide -->
+      <details class="guide" open>
+        <summary><span class="g-ico">📘</span> Manager Console Guide <span class="chev">▶</span></summary>
+        <div class="guide-body">
+          <div class="guide-step"><span class="num">1</span><div><div class="gt">Observe Telemetry</div><div class="gd">Monitor incoming division traffic running in DRY RUN mode.</div></div></div>
+          <div class="guide-step"><span class="num">2</span><div><div class="gt">Review Audit Warnings</div><div class="gd">Identify immature packages (&lt; 7 days old) flagged in the live audit feed.</div></div></div>
+          <div class="guide-step"><span class="num">3</span><div><div class="gt">Execute Weekend CR Cutover</div><div class="gd">Click the "Toggle Company B Mode" button to simulate enforcement and observe immediate blocking of violating artifacts.</div></div></div>
+        </div>
+      </details>
+
       <div class="mode-grid" id="modeGrid">
         <div class="mode-card">
-          <div class="mc-left">
-            <span class="mc-name">Company A · Corporate Core Services</span>
-            <span class="mc-sub">Enforcement mode</span>
-          </div>
-          <span class="badge block" id="badge-company_a">BLOCK (Enforced)</span>
+          <div class="mc-left"><span class="mc-name">Company A · Corporate Core Services</span><span class="mc-sub">Enforcement mode</span></div>
+          <span class="badge block" id="badge-company_a">🛑 BLOCK (Enforced)</span>
         </div>
         <div class="mode-card">
-          <div class="mc-left">
-            <span class="mc-name">Company B · Digital Innovation Lab</span>
-            <span class="mc-sub">Enforcement mode</span>
-          </div>
-          <span class="badge dry" id="badge-company_b">DRY RUN (Observation)</span>
+          <div class="mc-left"><span class="mc-name">Company B · Digital Innovation Lab</span><span class="mc-sub">Enforcement mode</span></div>
+          <span class="badge dry glow" id="badge-company_b">🟡 DRY RUN (Observation)</span>
         </div>
         <div class="mode-card">
-          <div class="mc-left">
-            <span class="mc-name">Company C · Analytics & Data Division</span>
-            <span class="mc-sub">Enforcement mode</span>
-          </div>
-          <span class="badge block" id="badge-company_c">BLOCK (Enforced)</span>
+          <div class="mc-left"><span class="mc-name">Company C · Analytics & Data Division</span><span class="mc-sub">Enforcement mode</span></div>
+          <span class="badge block" id="badge-company_c">🛑 BLOCK (Enforced)</span>
         </div>
       </div>
 
-      <div style="margin-top:14px; display:flex; gap:10px;">
-        <button class="btn btn-toggle" id="toggleB" style="flex:1;">⚖️ Toggle Company B → Block</button>
-        <button class="btn btn-secondary" id="refreshModes">↻ Refresh Modes</button>
+      <div class="btn-row" style="margin-top:14px;">
+        <button class="btn btn-toggle" id="toggleB">⚖️ Toggle Company B Mode (Dry Run ⇄ Block)</button>
       </div>
 
       <div class="metrics">
         <div class="metric"><div class="label">Total Evaluations</div><div class="value" id="m-total">0</div></div>
-        <div class="metric green"><div class="label">Accepted</div><div class="value" id="m-accepted">0</div></div>
-        <div class="metric yellow"><div class="label">Dry-Run Warnings</div><div class="value" id="m-warnings">0</div></div>
-        <div class="metric red"><div class="label">Blocked Rejections</div><div class="value" id="m-rejected">0</div></div>
+        <div class="metric green"><div class="label">Accepted (200)</div><div class="value" id="m-accepted">0</div></div>
+        <div class="metric yellow"><div class="label">Dry-Run Warnings (200)</div><div class="value" id="m-warnings">0</div></div>
+        <div class="metric red"><div class="label">Blocked Rejections (403)</div><div class="value" id="m-rejected">0</div></div>
       </div>
 
       <div class="feed-wrap">
         <div class="feed-title">📋 Live Manager Audit Feed</div>
-        <div class="feed" id="feed">
-          <div class="feed-empty">Waiting for evaluations…</div>
-        </div>
+        <div class="feed" id="feed"><div class="feed-empty">Waiting for evaluations…</div></div>
       </div>
 
     </div>
@@ -379,29 +346,37 @@
     </div>
     <div class="panel-body">
 
+      <!-- Developer guide -->
+      <details class="guide" open>
+        <summary><span class="g-ico">📗</span> Developer Ingestion Guide <span class="chev">▶</span></summary>
+        <div class="guide-body">
+          <div class="guide-step"><span class="num">1</span><div><div class="gt">Select Division</div><div class="gd">Choose your target business unit (e.g., Company B).</div></div></div>
+          <div class="guide-step"><span class="num">2</span><div><div class="gt">Auto-Authenticate</div><div class="gd">System automatically validates the division's secret API key.</div></div></div>
+          <div class="guide-step"><span class="num">3</span><div><div class="gt">Select Curated Package</div><div class="gd">Pick one of the 3 pre-configured packages (Safe, Boundary, or Immature 2-day).</div></div></div>
+          <div class="guide-step"><span class="num">4</span><div><div class="gt">Test Ingestion</div><div class="gd">Click "Ingest & Download" to test gateway inspection and receive the .tar.gz artifact.</div></div></div>
+        </div>
+      </details>
+
       <div class="form-group">
         <label for="companySelect">Division Selector</label>
-        <select id="companySelect">
-          <option value="company_a">Company A – Corporate Core Services</option>
-          <option value="company_b" selected>Company B – Digital Innovation Lab</option>
-          <option value="company_c">Company C – Analytics & Data Division</option>
-        </select>
+        <select id="companySelect"></select>
       </div>
 
       <div class="form-group">
         <label for="secretKey">Division Secret Key</label>
-        <input type="text" id="secretKey" placeholder="Enter division secret key" />
-        <div class="key-hint" id="keyHint">Hint: select a division to auto-fill the demo key.</div>
+        <div class="key-row">
+          <input type="text" id="secretKey" placeholder="Enter division secret key" autocomplete="off" />
+          <button class="btn btn-ghost" id="btnInvalidKey" type="button">🧪 Test Invalid Key</button>
+        </div>
+        <div class="key-hint" id="keyHint">Selecting a division auto-fills the valid demo key.</div>
       </div>
 
       <div class="form-group">
         <label>Curated Package Catalog (3 per division)</label>
-        <div class="pkg-select" id="pkgSelect">
-          <div class="feed-empty">Loading curated packages…</div>
-        </div>
+        <div class="pkg-select" id="pkgSelect"><div class="feed-empty">Loading curated packages…</div></div>
       </div>
 
-      <div class="actions">
+      <div class="btn-row">
         <button class="btn btn-primary" id="btnDownload">📥 Ingest &amp; Download Artifact</button>
         <button class="btn btn-secondary" id="btnEvaluate">🔍 Evaluate Metadata Only</button>
       </div>
@@ -419,52 +394,35 @@
 
 </div>
 
+<div id="toast-wrap"></div>
+
 <script>
 (function () {
   "use strict";
 
-  const DEMO_KEYS = {
-    company_a: "SEC-KEY-COMPANY-A",
-    company_b: "SEC-KEY-COMPANY-B",
-    company_c: "SEC-KEY-COMPANY-C"
-  };
+  const EVAL_DATE = "2026-04-15";
 
   const state = {
-    companies: [],
-    packages: [],
-    selectedCompany: "company_b",
-    selectedPackageId: null
+    companies: [],        // full company objects from /companies (incl. packages)
+    selectedCompanyId: null,
+    selectedPackageId: null,
+    invalidKeyMode: false
   };
 
-  /* ---------- Utility helpers ---------- */
   const $ = (id) => document.getElementById(id);
 
-  function ageDays(releaseDate) {
-    const release = new Date(releaseDate + "T00:00:00");
-    const eval = new Date("2026-04-15T00:00:00");
-    return Math.round((eval - release) / 86400000);
+  /* ---------------- Toast ---------------- */
+  function toast(message, isError) {
+    const wrap = $("toast-wrap");
+    const el = document.createElement("div");
+    el.className = "toast" + (isError ? " error" : "");
+    el.textContent = message;
+    wrap.appendChild(el);
+    setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .3s"; }, 3200);
+    setTimeout(() => el.remove(), 3600);
   }
 
-  function pkgBadge(pkg) {
-    const age = ageDays(pkg.release_date);
-    if (pkg.release_type === "beta") return { cls: "beta", text: "Beta Release" };
-    if (pkg.license === "GPL-3.0") return { cls: "bad", text: "GPL-3.0 Banned" };
-    if (age < 7) return { cls: "warn", text: "Immature (" + age + "d old)" };
-    return { cls: "ok", text: "Stable Mature" };
-  }
-
-  function nowTime() {
-    const d = new Date();
-    return d.toLocaleTimeString("en-GB", { hour12: false });
-  }
-
-  function clock() {
-    $("clock").textContent = nowTime();
-  }
-  setInterval(clock, 1000);
-  clock();
-
-  /* ---------- Banner ---------- */
+  /* ---------------- Banner ---------------- */
   function showBanner(kind, title, sub, flash) {
     const b = $("banner");
     b.className = "banner show " + kind + (flash ? " flash" : "");
@@ -474,9 +432,10 @@
   }
   function hideBanner() { $("banner").className = "banner"; }
 
+  /* ---------------- Loading state for buttons ---------------- */
   function setLoading(btn, loading, label) {
     if (loading) {
-      btn.dataset.label = label;
+      if (!btn.dataset.label) btn.dataset.label = label;
       btn.innerHTML = '<span class="spinner"></span>' + label;
       btn.disabled = true;
     } else {
@@ -485,7 +444,123 @@
     }
   }
 
-  /* ---------- Audit feed ---------- */
+  /* ---------------- Fetch helper with error toast ---------------- */
+  async function apiFetch(url, options) {
+    let res;
+    try {
+      res = await fetch(url, options);
+    } catch (e) {
+      toast("⚠️ Backend unreachable — is the server running?", true);
+      throw e;
+    }
+    return res;
+  }
+
+  /* ---------------- Company data & rendering ---------------- */
+  function findCompany(id) {
+    return state.companies.find((c) => c.company_id === id);
+  }
+
+  function renderModeBadges() {
+    state.companies.forEach((c) => {
+      const el = $("badge-" + c.company_id);
+      if (!el) return;
+      if (c.mode === "dry_run") {
+        el.className = "badge dry glow";
+        el.textContent = "🟡 DRY RUN (Observation)";
+      } else {
+        el.className = "badge block";
+        el.textContent = "🛑 BLOCK (Enforced)";
+      }
+    });
+  }
+
+  function renderCompanySelect() {
+    const sel = $("companySelect");
+    sel.innerHTML = "";
+    state.companies.forEach((c) => {
+      const opt = document.createElement("option");
+      opt.value = c.company_id;
+      opt.textContent = c.company_name + " (" + c.company_id + ")";
+      sel.appendChild(opt);
+    });
+    if (!state.selectedCompanyId && state.companies.length) {
+      state.selectedCompanyId = state.companies[1] ? state.companies[1].company_id : state.companies[0].company_id;
+    }
+    sel.value = state.selectedCompanyId;
+  }
+
+  function renderPackages() {
+    const company = findCompany(state.selectedCompanyId);
+    const wrap = $("pkgSelect");
+    wrap.innerHTML = "";
+
+    if (!company || !company.packages || !company.packages.length) {
+      wrap.innerHTML = '<div class="feed-empty">No curated packages for this division.</div>';
+      state.selectedPackageId = null;
+      return;
+    }
+
+    company.packages.forEach((pkg) => {
+      const isPass = pkg.status === "pass";
+      const opt = document.createElement("div");
+      opt.className = "pkg-option" + (pkg.id === state.selectedPackageId ? " selected" : "");
+      opt.dataset.id = pkg.id;
+      opt.innerHTML =
+        '<div class="po-top">' +
+          '<span class="po-name">' + pkg.name + '</span>' +
+          '<span class="pkg-badge ' + (isPass ? "pass" : "warn") + '">' +
+            (isPass ? "🟢 " : "⚠️ ") + pkg.tag + '</span>' +
+        '</div>' +
+        '<span class="po-ver">v' + pkg.version + ' · ' + pkg.publisher + ' · ' + pkg.license + '</span>' +
+        '<span class="po-meta">Released ' + pkg.release_date + ' · ' + pkg.age_days + ' days old · ' + pkg.release_type + '</span>';
+      opt.addEventListener("click", () => {
+        state.selectedPackageId = pkg.id;
+        document.querySelectorAll(".pkg-option").forEach((o) => o.classList.remove("selected"));
+        opt.classList.add("selected");
+      });
+      wrap.appendChild(opt);
+    });
+
+    if (!state.selectedPackageId) {
+      state.selectedPackageId = company.packages[0].id;
+      const first = wrap.querySelector(".pkg-option");
+      if (first) first.classList.add("selected");
+    }
+  }
+
+  function applyCompanySelection() {
+    const company = findCompany(state.selectedCompanyId);
+    if (!company) return;
+    // Auto-fill the valid demo key (clears invalid-key mode)
+    state.invalidKeyMode = false;
+    $("secretKey").value = company.secret_key || "";
+    $("keyHint").textContent = "Auto-filled valid demo key for " + company.company_id + ".";
+    renderPackages();
+    hideBanner();
+  }
+
+  async function loadCompanies() {
+    const res = await apiFetch("/companies");
+    const data = await res.json();
+    state.companies = Array.isArray(data) ? data : [];
+    renderModeBadges();
+    renderCompanySelect();
+    applyCompanySelection();
+  }
+
+  /* ---------------- Metrics & audit feed ---------------- */
+  async function refreshMetrics() {
+    try {
+      const res = await apiFetch("/reports/summary");
+      const s = await res.json();
+      $("m-total").textContent = s.total_evaluations;
+      $("m-accepted").textContent = s.accepted;
+      $("m-warnings").textContent = s.accepted_with_warnings;
+      $("m-rejected").textContent = s.rejected;
+    } catch (e) { /* toast already shown by apiFetch */ }
+  }
+
   function addFeedItem(html, kind) {
     const feed = $("feed");
     const empty = feed.querySelector(".feed-empty");
@@ -494,266 +569,194 @@
     item.className = "feed-item " + kind;
     item.innerHTML = '<span class="ft">' + kind.toUpperCase() + '</span><div class="fm">' + html + "</div>";
     feed.insertBefore(item, feed.firstChild);
-    while (feed.children.length > 25) feed.removeChild(feed.lastChild);
+    while (feed.children.length > 30) feed.removeChild(feed.lastChild);
   }
 
-  function refreshMetrics() {
-    fetch("/reports/summary")
-      .then((r) => r.json())
-      .then((s) => {
-        $("m-total").textContent = s.total_evaluations;
-        $("m-accepted").textContent = s.accepted;
-        $("m-warnings").textContent = s.accepted_with_warnings;
-        $("m-rejected").textContent = s.rejected;
-      })
-      .catch(() => {});
-  }
-
-  function refreshAudit() {
-    fetch("/reports/audit?limit=15")
-      .then((r) => r.json())
-      .then((data) => {
-        const logs = data.logs || [];
-        const feed = $("feed");
-        feed.innerHTML = "";
-        if (!logs.length) {
-          feed.innerHTML = '<div class="feed-empty">Waiting for evaluations…</div>';
-          return;
-        }
-        logs.slice().reverse().forEach((log) => {
-          const decision = log.decision || "ACCEPTED";
-          const warnings = (log.audit_warnings || []).length;
-          const reasons = (log.rejection_reasons || []).length;
-          let kind = "green";
-          if (decision === "REJECTED") kind = "red";
-          else if (warnings > 0) kind = "yellow";
-
-          let msg = "<b>" + (log.package_name || log.package_id) + " v" + (log.version || "?") +
-                    "</b> → " + (log.company_id || "?") + " · ";
-          if (decision === "REJECTED") msg += "Blocked";
-          else if (warnings > 0) msg += "Dry-run warning (" + warnings + ")";
-          else msg += "Accepted";
-          msg += " <span style='color:var(--slate-400)'>· " + (log.timestamp || "").slice(11, 19) + "</span>";
-          addFeedItem(msg, kind);
-        });
-      })
-      .catch(() => {});
-  }
-
-  /* ---------- Mode badges ---------- */
-  function renderModes() {
-    state.companies.forEach((c) => {
-      const el = $("badge-" + c.company_id);
-      if (!el) return;
-      if (c.mode === "dry_run") {
-        el.className = "badge dry";
-        el.textContent = "DRY RUN (Observation)";
-      } else {
-        el.className = "badge block";
-        el.textContent = "BLOCK (Enforced)";
+  async function refreshAudit() {
+    try {
+      const res = await apiFetch("/reports/audit?limit=15");
+      const data = await res.json();
+      const logs = data.logs || [];
+      const feed = $("feed");
+      feed.innerHTML = "";
+      if (!logs.length) {
+        feed.innerHTML = '<div class="feed-empty">Waiting for evaluations…</div>';
+        return;
       }
-    });
-  }
+      logs.slice().reverse().forEach((log) => {
+        const decision = log.decision || "ACCEPTED";
+        const warnings = (log.audit_warnings || []).length;
+        let kind = "green";
+        if (decision === "REJECTED") kind = "red";
+        else if (warnings > 0) kind = "yellow";
 
-  function loadCompanies() {
-    return fetch("/companies")
-      .then((r) => r.json())
-      .then((data) => {
-        state.companies = data;
-        renderModes();
-      })
-      .catch(() => {});
-  }
-
-  /* ---------- Package catalog ---------- */
-  function renderPackages() {
-    const company = state.companies.find((c) => c.company_id === state.selectedCompany);
-    const allowed = company ? company.allowed_packages : [];
-    const filtered = state.packages.filter((p) => allowed.indexOf(p.id) !== -1);
-
-    const wrap = $("pkgSelect");
-    wrap.innerHTML = "";
-    if (!filtered.length) {
-      wrap.innerHTML = '<div class="feed-empty">No curated packages for this division.</div>';
-      state.selectedPackageId = null;
-      return;
-    }
-    filtered.forEach((pkg) => {
-      const badge = pkgBadge(pkg);
-      const opt = document.createElement("div");
-      opt.className = "pkg-option" + (pkg.id === state.selectedPackageId ? " selected" : "");
-      opt.dataset.id = pkg.id;
-      opt.innerHTML =
-        '<div class="po-top">' +
-          '<span class="po-name">' + pkg.name + '</span>' +
-          '<span class="pkg-badge ' + badge.cls + '">' + badge.text + '</span>' +
-        '</div>' +
-        '<span class="po-ver">v' + pkg.version + ' · ' + pkg.publisher + ' · ' + pkg.license + '</span>' +
-        '<span class="po-meta">Released ' + pkg.release_date + ' · ' + ageDays(pkg.release_date) + ' days old</span>';
-      opt.addEventListener("click", () => {
-        state.selectedPackageId = pkg.id;
-        document.querySelectorAll(".pkg-option").forEach((o) => o.classList.remove("selected"));
-        opt.classList.add("selected");
+        let msg = "<b>" + (log.package_name || log.package_id) + " v" + (log.version || "?") +
+                  "</b> → " + (log.company_id || "?") + " · ";
+        if (decision === "REJECTED") msg += "Blocked";
+        else if (warnings > 0) msg += "Dry-run warning (" + warnings + ")";
+        else msg += "Accepted";
+        msg += " <span style='color:var(--slate-400)'>· " + (log.timestamp || "").slice(11, 19) + "</span>";
+        addFeedItem(msg, kind);
       });
-      wrap.appendChild(opt);
-    });
-    // default-select first package if none selected
-    if (!state.selectedPackageId) {
-      state.selectedPackageId = filtered[0].id;
-      const first = wrap.querySelector(".pkg-option");
-      if (first) first.classList.add("selected");
-    }
+    } catch (e) { /* toast already shown */ }
   }
 
-  function loadPackages() {
-    return fetch("/packages")
-      .then((r) => r.json())
-      .then((data) => {
-        state.packages = data;
-        renderPackages();
-      })
-      .catch(() => {});
-  }
-
-  /* ---------- Evaluation actions ---------- */
+  /* ---------------- Evaluation actions ---------------- */
   function currentRequest() {
     return {
-      company_id: state.selectedCompany,
+      company_id: state.selectedCompanyId,
       package_id: state.selectedPackageId,
       secret_key: $("secretKey").value.trim(),
-      evaluation_date: "2026-04-15"
+      evaluation_date: EVAL_DATE
     };
   }
 
-  function handleEvaluate(download) {
+  function currentPackage() {
+    const company = findCompany(state.selectedCompanyId);
+    if (!company || !company.packages) return null;
+    return company.packages.find((p) => p.id === state.selectedPackageId) || null;
+  }
+
+  async function handleEvaluate(download) {
     if (!state.selectedPackageId) {
-      showBanner("red", "📦 SELECT A PACKAGE", "Choose a package from the curated catalog.", false);
+      showBanner("orange", "📦 SELECT A PACKAGE", "Choose a package from the curated catalog.", false);
       return;
     }
     const btn = download ? $("btnDownload") : $("btnEvaluate");
     const label = download ? "📥 Ingest & Download Artifact" : "🔍 Evaluate Metadata Only";
     setLoading(btn, true, label);
+    hideBanner();
 
-    fetch(download ? "/download" : "/evaluate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(currentRequest())
-    })
-      .then(async (res) => {
-        let data = {};
-        try { data = await res.json(); } catch (e) { data = {}; }
-
-        if (res.status === 401) {
-          showBanner("red", "🔒 UNAUTHORIZED (401): Invalid division secret key.",
-            data.detail || "Authentication failed.", false);
-        } else if (res.status === 403) {
-          const reasons = (data.rejection_reasons || []).join(" · ");
-          showBanner("red",
-            "🛑 REJECTED & BLOCKED (403 Forbidden): Immature package rejected by enterprise security policy.",
-            reasons || data.detail || "", false);
-          addFeedItem("<b>" + (data.package_name || "Package") + "</b> blocked · " +
-                      (data.company_id || "?"), "red");
-        } else {
-          const warnings = (data.audit_warnings || []).length;
-          if (warnings > 0) {
-            const w = data.audit_warnings[0];
-            const daysLeft = 30 - ageDays(state.packages.find(p => p.id === state.selectedPackageId).release_date);
-            showBanner("yellow",
-              "⚠️ ACCEPTED UNDER DRY-RUN: Package is only " + ageDays(
-                state.packages.find(p => p.id === state.selectedPackageId).release_date) +
-              " days old! Manager Notice: You have " + Math.max(daysLeft, 0) + " days to update before enforcement.",
-              w, true);
-          } else {
-            showBanner("green",
-              "✅ ACCEPTED (200 OK): All mandatory and division rules passed.",
-              "Artifact " + (download ? "downloaded successfully." : "cleared all policy gates."), false);
-          }
-          addFeedItem("<b>" + (data.package_name || "Package") + " v" + (data.version || "?") +
-                      "</b> accepted · " + (data.company_id || "?"),
-                      warnings > 0 ? "yellow" : "green");
-
-          if (download && res.ok) {
-            const blob = await res.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement("a");
-            const pkg = state.packages.find((p) => p.id === state.selectedPackageId) || {};
-            a.href = url;
-            a.download = (pkg.name || "package") + "-" + (pkg.version || "0") + ".tar.gz";
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-          }
-        }
-      })
-      .catch(() => {
-        showBanner("red", "⚠️ REQUEST FAILED", "Could not reach the policy gateway.", false);
-      })
-      .finally(() => {
-        setLoading(btn, false, label);
-        refreshMetrics();
-        refreshAudit();
+    try {
+      const res = await apiFetch(download ? "/download" : "/evaluate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(currentRequest())
       });
+
+      let data = {};
+      try { data = await res.json(); } catch (e) { data = {}; }
+
+      if (res.status === 401) {
+        showBanner("orange",
+          "🔒 UNAUTHORIZED (401): Invalid division secret key.",
+          data.detail || "Authentication failed for this division.", false);
+      } else if (res.status === 403) {
+        const reasons = (data.rejection_reasons || []).join(" · ");
+        showBanner("red",
+          "🛑 REJECTED & BLOCKED (403 Forbidden): Immature package rejected by enterprise security policy.",
+          reasons || data.detail || "", false);
+        addFeedItem("<b>" + (data.package_name || "Package") + "</b> blocked · " +
+                    (data.company_id || "?"), "red");
+      } else {
+        const warnings = (data.audit_warnings || []).length;
+        const pkg = currentPackage() || {};
+        if (warnings > 0) {
+          showBanner("yellow",
+            "⚠️ ACCEPTED UNDER DRY-RUN: Package is only " + (pkg.age_days != null ? pkg.age_days : 2) +
+            " days old! Manager Notice: You have 28 days to update before active block enforcement.",
+            data.audit_warnings[0] || "", true);
+        } else {
+          showBanner("green",
+            "✅ ACCEPTED (200 OK): Package meets all mandatory baselines and division policies.",
+            "Artifact " + (download ? "downloaded successfully." : "cleared all policy gates."), false);
+        }
+        addFeedItem("<b>" + (data.package_name || pkg.name || "Package") + " v" + (data.version || pkg.version || "?") +
+                    "</b> accepted · " + (data.company_id || "?"),
+                    warnings > 0 ? "yellow" : "green");
+
+        if (download && res.ok) {
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = (pkg.name || "package") + "-" + (pkg.version || "0") + ".tar.gz";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.URL.revokeObjectURL(url);
+        }
+      }
+    } catch (e) {
+      showBanner("red", "⚠️ REQUEST FAILED", "Could not complete the policy evaluation.", false);
+    } finally {
+      setLoading(btn, false, label);
+      refreshMetrics();
+      refreshAudit();
+    }
   }
 
-  /* ---------- Mode toggle ---------- */
-  function toggleCompanyB() {
-    const current = state.companies.find((c) => c.company_id === "company_b");
-    const newMode = current && current.mode === "block" ? "dry_run" : "block";
+  /* ---------------- Mode toggle ---------------- */
+  async function toggleCompanyB() {
+    const company = findCompany("company_b");
+    const currentMode = company ? company.mode : "dry_run";
+    const newMode = currentMode === "block" ? "dry_run" : "block";
     const btn = $("toggleB");
     setLoading(btn, true, "⚖️ Updating…");
-    fetch("/api/mode", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ company_id: "company_b", mode: newMode })
-    })
-      .then((r) => r.json())
-      .then((data) => {
-        loadCompanies().then(() => {
-          const label = newMode === "block"
-            ? "⚖️ Toggle Company B → Dry Run"
-            : "⚖️ Toggle Company B → Block";
-          btn.dataset.label = label;
-          showBanner("green",
-            newMode === "block" ? "⚖️ Company B → BLOCK (Enforced)" : "⚖️ Company B → DRY RUN (Observation)",
-            "Policy mode updated in real time.", false);
-          addFeedItem("<b>Mode change</b> Company B set to <b>" + newMode + "</b>", "yellow");
-        });
-      })
-      .catch(() => {
-        showBanner("red", "⚠️ MODE UPDATE FAILED", "Could not update Company B mode.", false);
-      })
-      .finally(() => setLoading(btn, false, btn.dataset.label || "⚖️ Toggle Company B"));
+    try {
+      const res = await apiFetch("/api/mode", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ company_id: "company_b", mode: newMode })
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        toast("Mode update failed: " + (err.detail || res.status), true);
+      } else {
+        await loadCompanies();
+        showBanner("green",
+          newMode === "block" ? "⚖️ Company B → BLOCK (Enforced)" : "⚖️ Company B → DRY RUN (Observation)",
+          "Policy mode updated in real time via POST /api/mode.", false);
+        addFeedItem("<b>Mode change</b> Company B set to <b>" + newMode + "</b>", "yellow");
+        refreshMetrics();
+        refreshAudit();
+      }
+    } catch (e) {
+      showBanner("red", "⚠️ MODE UPDATE FAILED", "Could not update Company B mode.", false);
+    } finally {
+      setLoading(btn, false, "⚖️ Toggle Company B Mode (Dry Run ⇄ Block)");
+    }
   }
 
-  /* ---------- Events ---------- */
+  /* ---------------- Events ---------------- */
   $("companySelect").addEventListener("change", (e) => {
-    state.selectedCompany = e.target.value;
+    state.selectedCompanyId = e.target.value;
     state.selectedPackageId = null;
-    $("secretKey").value = DEMO_KEYS[state.selectedCompany] || "";
-    const names = { company_a: "SEC-KEY-COMPANY-A", company_b: "SEC-KEY-COMPANY-B", company_c: "SEC-KEY-COMPANY-C" };
-    $("keyHint").textContent = "Hint: demo key auto-filled → " + (names[state.selectedCompany] || "");
-    renderPackages();
-    hideBanner();
+    applyCompanySelection();
+  });
+
+  $("btnInvalidKey").addEventListener("click", () => {
+    state.invalidKeyMode = true;
+    $("secretKey").value = "INVALID-KEY-FOR-401-TEST";
+    $("keyHint").textContent = "Invalid key injected — next evaluation will return 401 Unauthorized. Re-select a division to restore the valid key.";
+    showBanner("orange", "🔒 Test Invalid Key Ready",
+      "Click an action button to trigger a 401 Unauthorized rejection.", false);
   });
 
   $("toggleB").addEventListener("click", toggleCompanyB);
-  $("refreshModes").addEventListener("click", () => loadCompanies().then(refreshAudit));
   $("btnDownload").addEventListener("click", () => handleEvaluate(true));
   $("btnEvaluate").addEventListener("click", () => handleEvaluate(false));
 
-  /* ---------- Init ---------- */
-  function init() {
-    $("secretKey").value = DEMO_KEYS.company_b;
-    $("keyHint").textContent = "Hint: demo key auto-filled → SEC-KEY-COMPANY-B";
-    Promise.all([loadCompanies(), loadPackages()]).then(() => {
-      refreshMetrics();
-      refreshAudit();
-    });
+  /* ---------------- Init ---------------- */
+  async function init() {
+    try {
+      await loadCompanies();
+    } catch (e) {
+      toast("⚠️ Could not load company data. Retrying in 5s…", true);
+      setTimeout(init, 5000);
+      return;
+    }
+    refreshMetrics();
+    refreshAudit();
     setInterval(refreshAudit, 8000);
     setInterval(refreshMetrics, 8000);
   }
-  init();
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
+  }
 })();
 </script>
 </body>
