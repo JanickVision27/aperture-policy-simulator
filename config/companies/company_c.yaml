@@ -1,10 +1,13 @@
-company_id: "company_c"
-company_name: "Analytics & Data Division"
-mode: "block"
-
+company_id: company_c
+company_name: Analytics & Data Division
+secret_key: SEC-KEY-COMPANY-C
+mode: block
 allowed_release_types:
-  - "stable"
-
+- stable
 allowed_publishers:
-  - "trusted-infra-org"
-  - "cloud-tools-team"
+- trusted-infra-org
+- cloud-tools-team
+allowed_packages:
+- pkg-001
+- pkg-006
+- pkg-007

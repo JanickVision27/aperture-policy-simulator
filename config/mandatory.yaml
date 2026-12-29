@@ -13,3 +13,4 @@ required_fields:
 
 disallowed_licenses:
   - "UNLICENSED"
+  - "PROPRIETARY-UNKNOWN"

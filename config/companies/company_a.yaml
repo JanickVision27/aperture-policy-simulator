@@ -1,11 +1,14 @@
-company_id: "company_a"
-company_name: "Corporate Core Services"
-mode: "block"
-
+company_id: company_a
+company_name: Corporate Core Services
+secret_key: SEC-KEY-COMPANY-A
+mode: block
 allowed_release_types:
-  - "stable"
-
+- stable
 allowed_licenses:
-  - "Apache-2.0"
-  - "MIT"
-  - "BSD-3-Clause"
+- Apache-2.0
+- MIT
+- BSD-3-Clause
+allowed_packages:
+- pkg-001
+- pkg-002
+- pkg-004

@@ -1,13 +1,15 @@
-company_id: "company_b"
-company_name: "Digital Innovation Lab"
-mode: "dry_run"
-
-allowed_release_types:
-  - "stable"
-  - "beta"
-
-allowed_licenses:
-  - "Apache-2.0"
-  - "MIT"
-
+company_id: company_b
+company_name: Digital Innovation Lab
+secret_key: SEC-KEY-COMPANY-B
+mode: dry_run
 min_age_days: 7
+allowed_release_types:
+- stable
+- beta
+allowed_licenses:
+- Apache-2.0
+- MIT
+allowed_packages:
+- pkg-001
+- pkg-003
+- pkg-005
