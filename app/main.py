@@ -39,6 +39,48 @@ ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
 
 
+def _auth_failed_pipeline() -> list:
+    """Build pipeline telemetry for an authentication failure (HTTP 401)."""
+    return [
+        {
+            "step": "gateway_ingest",
+            "label": "Upstream Gate",
+            "status": "PASSED",
+            "detail": "Artifact fetched from simulated upstream registry",
+        },
+        {
+            "step": "authentication",
+            "label": "API Key Auth",
+            "status": "FAILED",
+            "detail": "Division secret API key missing or invalid",
+        },
+        {
+            "step": "mandatory_baseline",
+            "label": "Mandatory Baseline",
+            "status": "SKIPPED",
+            "detail": "Evaluation halted before baseline inspection",
+        },
+        {
+            "step": "curation_policy",
+            "label": "Curation 7-Day Rule",
+            "status": "SKIPPED",
+            "detail": "Evaluation halted before curation inspection",
+        },
+        {
+            "step": "decision_resolution",
+            "label": "Mode Resolution",
+            "status": "UNAUTHORIZED",
+            "detail": "Request rejected at the authentication gate",
+        },
+        {
+            "step": "artifact_delivery",
+            "label": "Artifact Delivery",
+            "status": "BLOCKED",
+            "detail": "No artifact streamed; request unauthorized",
+        },
+    ]
+
+
 @app.get("/")
 @app.get("/dashboard")
 def dashboard():
@@ -119,7 +161,24 @@ def evaluate_package(req: EvaluationRequest, response: Response):
             pkg, req.company_id, req.evaluation_date or "2026-04-15", secret_key=req.secret_key
         )
     except AuthenticationError as e:
-        raise HTTPException(status_code=401, detail=str(e))
+        return JSONResponse(
+            status_code=401,
+            content={
+                "detail": str(e),
+                "company_id": req.company_id,
+                "package_id": req.package_id,
+                "decision": "UNAUTHORIZED",
+                "http_status": 401,
+                "pipeline_steps": _auth_failed_pipeline(),
+                "security_pros": [],
+                "security_cons": ["Request rejected at the authentication gate"],
+                "risk_and_impact_assessment": {
+                    "operational_impact": "Builds are blocked; the request was rejected before policy evaluation.",
+                    "security_risk_level": "High",
+                    "recommended_action": "Provide a valid division secret key and re-submit the ingestion request.",
+                },
+            },
+        )
     except FileNotFoundError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -133,7 +192,12 @@ def evaluate_package(req: EvaluationRequest, response: Response):
 
 @app.post("/api/mode")
 def update_mode(req: ModeUpdateRequest):
-    """Dynamically toggle a company's enforcement mode between dry_run and block."""
+    """Dynamically toggle ANY company's enforcement mode between dry_run and block.
+
+    Updates the company's YAML file atomically and returns the refreshed,
+    fully-enriched company list so the dashboard can re-render all badges and
+    package catalogs in a single response.
+    """
     if req.mode not in VALID_MODES:
         raise HTTPException(
             status_code=400,
@@ -149,7 +213,7 @@ def update_mode(req: ModeUpdateRequest):
         "company_id": req.company_id,
         "mode": updated_policy.get("mode"),
         "message": f"Company '{req.company_id}' mode updated to '{req.mode}'.",
-        "policy": updated_policy,
+        "companies": list_companies(),
     }
 
 
@@ -190,8 +254,18 @@ def download_package(req: EvaluationRequest):
             status_code=401,
             content={
                 "detail": str(e),
+                "company_id": req.company_id,
+                "package_id": req.package_id,
                 "decision": "UNAUTHORIZED",
                 "http_status": 401,
+                "pipeline_steps": _auth_failed_pipeline(),
+                "security_pros": [],
+                "security_cons": ["Request rejected at the authentication gate"],
+                "risk_and_impact_assessment": {
+                    "operational_impact": "Builds are blocked; the request was rejected before policy evaluation.",
+                    "security_risk_level": "High",
+                    "recommended_action": "Provide a valid division secret key and re-submit the ingestion request.",
+                },
             },
         )
     except FileNotFoundError as e:
@@ -204,10 +278,7 @@ def download_package(req: EvaluationRequest):
             status_code=403,
             content={
                 "detail": "REJECTED: Package blocked by enterprise security policy.",
-                "decision": result.get("decision"),
-                "http_status": 403,
-                "rejection_reasons": result.get("rejection_reasons", []),
-                "mode": result.get("mode"),
+                **result,
             },
         )
 
