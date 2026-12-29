@@ -1,7 +1,7 @@
 company_id: company_b
 company_name: Digital Innovation Lab
 secret_key: SEC-KEY-COMPANY-B
-mode: dry_run
+mode: block
 min_age_days: 7
 allowed_release_types:
 - stable
