@@ -1,0 +1,10 @@
+company_id: "company_c"
+company_name: "Analytics & Data Division"
+mode: "block"
+
+allowed_release_types:
+  - "stable"
+
+allowed_publishers:
+  - "trusted-infra-org"
+  - "cloud-tools-team"

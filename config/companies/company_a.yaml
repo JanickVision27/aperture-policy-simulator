@@ -1,0 +1,11 @@
+company_id: "company_a"
+company_name: "Corporate Core Services"
+mode: "block"
+
+allowed_release_types:
+  - "stable"
+
+allowed_licenses:
+  - "Apache-2.0"
+  - "MIT"
+  - "BSD-3-Clause"

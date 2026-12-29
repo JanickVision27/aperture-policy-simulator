@@ -1,0 +1,13 @@
+company_id: "company_b"
+company_name: "Digital Innovation Lab"
+mode: "dry_run"
+
+allowed_release_types:
+  - "stable"
+  - "beta"
+
+allowed_licenses:
+  - "Apache-2.0"
+  - "MIT"
+
+min_age_days: 7

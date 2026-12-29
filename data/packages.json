@@ -1,0 +1,52 @@
+[
+  {
+    "id": "pkg-001",
+    "name": "enterprise-auth-core",
+    "version": "2.4.0",
+    "release_date": "2026-03-15",
+    "release_type": "stable",
+    "license": "Apache-2.0",
+    "publisher": "trusted-infra-org",
+    "repository_url": "https://fictional-repo.local/packages/enterprise-auth-core"
+  },
+  {
+    "id": "pkg-002",
+    "name": "telemetry-agent",
+    "version": "3.1.0-beta",
+    "release_date": "2026-04-01",
+    "release_type": "beta",
+    "license": "MIT",
+    "publisher": "cloud-tools-team",
+    "repository_url": "https://fictional-repo.local/packages/telemetry-agent"
+  },
+  {
+    "id": "pkg-003",
+    "name": "fast-json-parser",
+    "version": "1.0.0",
+    "release_date": "2026-04-13",
+    "release_type": "stable",
+    "license": "MIT",
+    "publisher": "quick-devs",
+    "repository_url": "https://fictional-repo.local/packages/fast-json-parser"
+  },
+  {
+    "id": "pkg-004",
+    "name": "legacy-db-connector",
+    "version": "0.9.5",
+    "release_date": "2026-03-10",
+    "release_type": "stable",
+    "license": "GPL-3.0",
+    "publisher": "open-data-consortium",
+    "repository_url": "https://fictional-repo.local/packages/legacy-db-connector"
+  },
+  {
+    "id": "pkg-005",
+    "name": "cache-accelerator",
+    "version": "1.5.0",
+    "release_date": "2026-04-08",
+    "release_type": "stable",
+    "license": "Apache-2.0",
+    "publisher": "trusted-infra-org",
+    "repository_url": "https://fictional-repo.local/packages/cache-accelerator"
+  }
+]

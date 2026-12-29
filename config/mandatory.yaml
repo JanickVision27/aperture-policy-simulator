@@ -1,0 +1,15 @@
+rule_set_name: "global_mandatory_baseline"
+mode: "block"
+
+required_fields:
+  - id
+  - name
+  - version
+  - release_date
+  - release_type
+  - license
+  - publisher
+  - repository_url
+
+disallowed_licenses:
+  - "UNLICENSED"
