@@ -21,13 +21,13 @@
   },
   {
     "id": "pkg-003",
-    "name": "fast-json-parser",
+    "name": "rapid-json-engine",
     "version": "1.0.0",
     "release_date": "2026-04-13",
     "release_type": "stable",
     "license": "MIT",
     "publisher": "quick-devs",
-    "repository_url": "https://fictional-repo.local/packages/fast-json-parser"
+    "repository_url": "https://fictional-repo.local/packages/rapid-json-engine"
   },
   {
     "id": "pkg-004",
@@ -48,5 +48,25 @@
     "license": "Apache-2.0",
     "publisher": "trusted-infra-org",
     "repository_url": "https://fictional-repo.local/packages/cache-accelerator"
+  },
+  {
+    "id": "pkg-006",
+    "name": "unverified-scraper",
+    "version": "0.1.0",
+    "release_date": "2026-03-20",
+    "release_type": "stable",
+    "license": "MIT",
+    "publisher": "random-untrusted-dev",
+    "repository_url": "https://fictional-repo.local/packages/unverified-scraper"
+  },
+  {
+    "id": "pkg-007",
+    "name": "analytics-spark-plugin",
+    "version": "2.0.1",
+    "release_date": "2026-03-25",
+    "release_type": "stable",
+    "license": "Apache-2.0",
+    "publisher": "cloud-tools-team",
+    "repository_url": "https://fictional-repo.local/packages/analytics-spark-plugin"
   }
 ]

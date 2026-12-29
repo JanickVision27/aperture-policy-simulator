@@ -3,5 +3,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 reports/*.log
+ingested_artifacts/*
+!ingested_artifacts/.gitkeep
 .DS_Store
 Thumbs.db

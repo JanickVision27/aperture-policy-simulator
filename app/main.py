@@ -1,38 +1,56 @@
+import io
+import json
+import tarfile
+from pathlib import Path
+from typing import List
+
 from fastapi import FastAPI, HTTPException, Response, status
-from pydantic import BaseModel
-from typing import List, Optional
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
 from app.repository import PackageRepository
-from app.models import PackageMetadata
+from app.models import (
+    AuthenticationError,
+    EvaluationRequest,
+    ModeUpdateRequest,
+    PackageMetadata,
+)
 from app.evaluator import PolicyEvaluator
+from app.config_loader import ConfigLoader, VALID_MODES
 from app.reporting import AuditReporter
 
 app = FastAPI(
     title="Aperture Policy Simulator",
     description="JFrog Curation-inspired Policy-as-Code Local Simulator",
-    version="2.0.0"
+    version="2.0.0",
 )
 
 repo = PackageRepository()
 evaluator = PolicyEvaluator()
 reporter = AuditReporter()
+config_loader = ConfigLoader()
 
-class EvaluationRequest(BaseModel):
-    company_id: str
-    package_id: str
-    evaluation_date: Optional[str] = "2026-04-15"
+# Directories for the dashboard and generated ingested artifacts.
+STATIC_DIR = Path(__file__).resolve().parent / "static"
+ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "ingested_artifacts"
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# Serve the dashboard front-end from app/static (html=True enables directory index).
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
+
 
 @app.get("/")
-def health_check():
-    return {
-        "status": "healthy",
-        "service": "aperture-policy-simulator",
-        "version": "2.0.0"
-    }
+@app.get("/dashboard")
+def dashboard():
+    """Serve the split-screen Project Aperture dashboard."""
+    return FileResponse(str(STATIC_DIR / "index.html"))
+
 
 @app.get("/packages", response_model=List[PackageMetadata])
 def list_packages():
     """Retrieve all packages in the mock repository catalog."""
     return repo.get_all_packages()
+
 
 @app.get("/packages/{package_id}", response_model=PackageMetadata)
 def get_package(package_id: str):
@@ -42,32 +60,165 @@ def get_package(package_id: str):
         raise HTTPException(status_code=404, detail=f"Package '{package_id}' not found.")
     return pkg
 
+
+@app.get("/companies")
+def list_companies():
+    """Return division metadata (curated package lists and active modes)."""
+    return config_loader.list_companies()
+
+
 @app.post("/evaluate")
 def evaluate_package(req: EvaluationRequest, response: Response):
     """
     Evaluate a package request against mandatory baselines and company policies.
-    Returns HTTP 200 for ACCEPTED (including dry_run warnings), or HTTP 403 for REJECTED.
+
+    Returns HTTP 200 for ACCEPTED (including dry_run warnings), HTTP 401 for an
+    invalid/missing secret key, or HTTP 403 for REJECTED.
     """
     pkg = repo.get_package_by_id(req.package_id)
     if not pkg:
         raise HTTPException(
-            status_code=404, 
-            detail=f"Package '{req.package_id}' does not exist in the repository catalog."
+            status_code=404,
+            detail=f"Package '{req.package_id}' does not exist in the repository catalog.",
         )
 
     try:
-        result = evaluator.evaluate(pkg, req.company_id, req.evaluation_date)
+        result = evaluator.evaluate(
+            pkg, req.company_id, req.evaluation_date or "2026-04-15", secret_key=req.secret_key
+        )
+    except AuthenticationError as e:
+        raise HTTPException(status_code=401, detail=str(e))
     except FileNotFoundError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
-    # Log to local audit trail
+    # Log to the local audit trail.
     reporter.log_evaluation(result)
 
-    # Set appropriate HTTP status code
+    # Set the appropriate HTTP status code.
     response.status_code = result.get("http_status", 200)
     return result
 
+
+@app.post("/api/mode")
+def update_mode(req: ModeUpdateRequest):
+    """Dynamically toggle a company's enforcement mode between dry_run and block."""
+    if req.mode not in VALID_MODES:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid mode '{req.mode}'. Allowed modes: {', '.join(VALID_MODES)}.",
+        )
+    try:
+        updated_policy = config_loader.update_company_mode(req.company_id, req.mode)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {
+        "company_id": req.company_id,
+        "mode": updated_policy.get("mode"),
+        "message": f"Company '{req.company_id}' mode updated to '{req.mode}'.",
+        "policy": updated_policy,
+    }
+
+
 @app.get("/reports/summary")
 def get_summary():
-    """Get statistics on accepted, warned, and rejected evaluations."""
+    """Get aggregate statistics on accepted, warned, and rejected evaluations."""
     return reporter.get_audit_summary()
+
+
+@app.get("/reports/audit")
+def get_audit(limit: int = 15):
+    """Return the most recent audit log entries."""
+    return {"logs": reporter.get_recent_logs(limit=limit)}
+
+
+@app.post("/download")
+def download_package(req: EvaluationRequest):
+    """
+    Run a policy evaluation and, when the package is allowed (HTTP 200),
+    generate a real .tar.gz artifact archive and return it as a download.
+
+    On 401 (unauthorized) or 403 (rejected) an error JSON payload is returned
+    and no artifact is produced.
+    """
+    pkg = repo.get_package_by_id(req.package_id)
+    if not pkg:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Package '{req.package_id}' does not exist in the repository catalog.",
+        )
+
+    try:
+        result = evaluator.evaluate(
+            pkg, req.company_id, req.evaluation_date or "2026-04-15", secret_key=req.secret_key
+        )
+    except AuthenticationError as e:
+        return JSONResponse(
+            status_code=401,
+            content={
+                "detail": str(e),
+                "decision": "UNAUTHORIZED",
+                "http_status": 401,
+            },
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    reporter.log_evaluation(result)
+
+    if result.get("http_status") == 403:
+        return JSONResponse(
+            status_code=403,
+            content={
+                "detail": "REJECTED: Package blocked by enterprise security policy.",
+                "decision": result.get("decision"),
+                "http_status": 403,
+                "rejection_reasons": result.get("rejection_reasons", []),
+                "mode": result.get("mode"),
+            },
+        )
+
+    # HTTP 200 (ACCEPTED or dry_run with warnings) -> build a real .tar.gz archive.
+    archive_path = ARTIFACTS_DIR / f"{pkg.name}-{pkg.version}.tar.gz"
+    buffer = io.BytesIO()
+
+    metadata = {
+        "package_id": pkg.id,
+        "name": pkg.name,
+        "version": pkg.version,
+        "release_date": pkg.release_date,
+        "release_type": pkg.release_type,
+        "license": pkg.license,
+        "publisher": pkg.publisher,
+        "repository_url": pkg.repository_url,
+        "company_id": req.company_id,
+        "evaluation_date": req.evaluation_date or "2026-04-15",
+        "decision": result.get("decision"),
+        "mode": result.get("mode"),
+        "audit_warnings": result.get("audit_warnings", []),
+    }
+
+    with tarfile.open(fileobj=buffer, mode="w:gz") as tar:
+        meta_bytes = json.dumps(metadata, indent=2).encode("utf-8")
+        tar_info = tarfile.TarInfo("metadata.json")
+        tar_info.size = len(meta_bytes)
+        tar.addfile(tar_info, io.BytesIO(meta_bytes))
+
+        payload_text = (
+            f"Simulated artifact payload for {pkg.name}-{pkg.version}.\n"
+            f"Generated by Project Aperture Policy Automation Gateway.\n"
+            f"Decision: {result.get('decision')} (mode: {result.get('mode')})\n"
+        )
+        payload_bytes = payload_text.encode("utf-8")
+        payload_info = tarfile.TarInfo("artifact_payload.txt")
+        payload_info.size = len(payload_bytes)
+        tar.addfile(payload_info, io.BytesIO(payload_bytes))
+
+    archive_path.write_bytes(buffer.getvalue())
+
+    return FileResponse(
+        path=str(archive_path),
+        media_type="application/gzip",
+        filename=f"{pkg.name}-{pkg.version}.tar.gz",
+    )

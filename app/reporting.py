@@ -5,6 +5,7 @@ from typing import Dict, Any, List
 
 REPORTS_DIR = Path(__file__).resolve().parent.parent / "reports"
 
+
 class AuditReporter:
     def __init__(self, reports_dir: Path = REPORTS_DIR):
         self.reports_dir = reports_dir
@@ -14,10 +15,26 @@ class AuditReporter:
     def log_evaluation(self, evaluation_result: Dict[str, Any]) -> None:
         log_entry = {
             "timestamp": datetime.now().isoformat(),
-            **evaluation_result
+            **evaluation_result,
         }
         with open(self.log_file, "a", encoding="utf-8") as f:
             f.write(json.dumps(log_entry) + "\n")
+
+    def get_recent_logs(self, limit: int = 15) -> List[Dict[str, Any]]:
+        """Return the most recent audit log entries (newest last)."""
+        if not self.log_file.exists():
+            return []
+
+        lines = self.log_file.read_text(encoding="utf-8").splitlines()
+        recent: List[Dict[str, Any]] = []
+        for line in lines[-limit:] if limit > 0 else lines:
+            if not line.strip():
+                continue
+            try:
+                recent.append(json.loads(line.strip()))
+            except json.JSONDecodeError:
+                continue
+        return recent
 
     def get_audit_summary(self) -> Dict[str, Any]:
         if not self.log_file.exists():
@@ -25,7 +42,7 @@ class AuditReporter:
                 "total_evaluations": 0,
                 "accepted": 0,
                 "accepted_with_warnings": 0,
-                "rejected": 0
+                "rejected": 0,
             }
 
         total = 0
@@ -37,7 +54,10 @@ class AuditReporter:
             for line in f:
                 if not line.strip():
                     continue
-                record = json.loads(line.strip())
+                try:
+                    record = json.loads(line.strip())
+                except json.JSONDecodeError:
+                    continue
                 total += 1
                 decision = record.get("decision")
                 audit_warnings = record.get("audit_warnings", [])
@@ -53,5 +73,5 @@ class AuditReporter:
             "total_evaluations": total,
             "accepted": accepted,
             "accepted_with_warnings": warnings,
-            "rejected": rejected
+            "rejected": rejected,
         }
