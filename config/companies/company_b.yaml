@@ -1,7 +1,17 @@
 company_id: company_b
 company_name: Digital Innovation Lab
-secret_key: SEC-KEY-COMPANY-B
-mode: block
+division_label: Company B
+mode: dry_run
+policy_label: 'Company B: 7-Day Maturity Cooling Window Enabled'
+gateway_url: https://artifactory.spglobal.local/artifactory/company-b-virtual
+rollout:
+  dry_run_day: 12
+  total_days: 30
+  cutover_target: Next Weekend
+remote_repositories:
+- remote-npm-central
+- remote-pypi-org
+- corporate-virtual-repo
 min_age_days: 7
 allowed_release_types:
 - stable

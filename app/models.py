@@ -3,10 +3,6 @@ from typing import Optional
 from pydantic import BaseModel
 
 
-class AuthenticationError(Exception):
-    """Raised when a division secret key is missing or invalid."""
-
-
 class PackageMetadata(BaseModel):
     id: str
     name: str
@@ -19,11 +15,14 @@ class PackageMetadata(BaseModel):
 
 
 class EvaluationRequest(BaseModel):
-    """Payload for policy evaluation and artifact download requests."""
+    """Payload for policy evaluation and artifact download requests.
+
+    Division requests are authenticated implicitly through their `company_id`
+    context; no secret key is required.
+    """
 
     company_id: str
     package_id: str
-    secret_key: Optional[str] = None
     evaluation_date: Optional[str] = "2026-04-15"
 
 
@@ -32,3 +31,10 @@ class ModeUpdateRequest(BaseModel):
 
     company_id: str
     mode: str
+
+
+class RepositoryUpdateRequest(BaseModel):
+    """Payload for assigning authorized Artifactory remote repositories."""
+
+    company_id: str
+    repositories: list[str]

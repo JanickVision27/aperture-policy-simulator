@@ -1,7 +1,17 @@
 company_id: company_c
 company_name: Analytics & Data Division
-secret_key: SEC-KEY-COMPANY-C
+division_label: Company C
 mode: block
+policy_label: 'Company C: Trusted Publisher Allowlist Enforced'
+gateway_url: https://artifactory.spglobal.local/artifactory/company-c-virtual
+rollout:
+  dry_run_day: 12
+  total_days: 30
+  cutover_target: Next Weekend
+remote_repositories:
+- remote-pypi-org
+- remote-maven-central
+- corporate-virtual-repo
 allowed_release_types:
 - stable
 allowed_publishers:
