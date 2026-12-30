@@ -1,7 +1,7 @@
 """Generate the deterministic fictional repository catalog used by the browser.
 
 The original data/packages.json is deliberately not modified. The generated
-file contains 150 records for each of the four repository views. Virtual records
+file contains 10 records for each of the four repository views. Virtual records
 are references to packages from all three upstream ecosystems.
 """
 
@@ -13,6 +13,8 @@ import random
 
 SEED = 20260415
 EVALUATION_DATE = date(2026, 4, 15)
+PACKAGES_PER_REPOSITORY = 10
+VIRTUAL_PACKAGE_COUNT = 10
 OUTPUT = Path(__file__).resolve().parent.parent / "data" / "sample_packages.json"
 
 REPOSITORIES = {
@@ -91,17 +93,25 @@ def generate() -> list:
     records = []
     upstream = []
     for repository_id in REPOSITORIES:
-        repository_records = [make_record(repository_id, index, rng) for index in range(150)]
+        repository_records = [
+            make_record(repository_id, index, rng)
+            for index in range(PACKAGES_PER_REPOSITORY)
+        ]
         records.extend(repository_records)
         upstream.extend(repository_records)
 
-    # The virtual view contains 50 records from each upstream ecosystem. These
-    # are distinct view records with source IDs, so every repository view has
-    # approximately 150 entries while the virtual view combines all types.
+    # Keep the virtual view small while retaining all three ecosystems. For
+    # 10 virtual records this distributes them as 4 npm, 3 PyPI, and 3 Maven.
+    package_types = ("npm", "pypi", "maven")
+    virtual_counts = {
+        package_type: VIRTUAL_PACKAGE_COUNT // len(package_types)
+        for package_type in package_types
+    }
+    virtual_counts["npm"] += VIRTUAL_PACKAGE_COUNT % len(package_types)
     virtual_records = []
-    for package_type in ("npm", "pypi", "maven"):
+    for package_type in package_types:
         candidates = [record for record in upstream if record["package_type"] == package_type]
-        selected = rng.sample(candidates, 50)
+        selected = rng.sample(candidates, virtual_counts[package_type])
         for index, source in enumerate(selected, start=1):
             virtual = deepcopy(source)
             virtual["id"] = f"sample-virtual-{package_type}-{index:03d}"
