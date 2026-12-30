@@ -1,7 +1,17 @@
 company_id: company_a
 company_name: Corporate Core Services
-secret_key: SEC-KEY-COMPANY-A
+division_label: Company A
 mode: block
+policy_label: 'Company A: Stable Releases & Approved Commercial Licenses Only'
+gateway_url: https://artifactory.spglobal.local/artifactory/company-a-virtual
+rollout:
+  dry_run_day: 12
+  total_days: 30
+  cutover_target: Next Weekend
+remote_repositories:
+- remote-npm-central
+- remote-maven-central
+- corporate-virtual-repo
 allowed_release_types:
 - stable
 allowed_licenses:

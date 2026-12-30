@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Dict, Any, List, Optional, Tuple
 
-from app.models import PackageMetadata, AuthenticationError
+from app.models import PackageMetadata
 from app.config_loader import ConfigLoader
 
 DEFAULT_EVALUATION_DATE = "2026-04-15"
@@ -17,29 +17,6 @@ class PolicyEvaluator:
         release_date = datetime.strptime(release_date_str, "%Y-%m-%d").date()
         eval_date = datetime.strptime(eval_date_str, "%Y-%m-%d").date()
         return (eval_date - release_date).days
-
-    def _validate_secret_key(self, company_id: str, secret_key: Optional[str]) -> Dict[str, Any]:
-        """Validate the division secret key against the company YAML config.
-
-        Raises AuthenticationError (mapped to HTTP 401) when the key is missing,
-        empty, or does not match the configured value.
-        """
-        company_policy = self.config_loader.load_company_policy(company_id)
-        configured_key = company_policy.get("secret_key")
-
-        if not secret_key:
-            raise AuthenticationError(
-                f"Authentication failed for '{company_id}': a division secret key is required."
-            )
-        if not configured_key:
-            raise AuthenticationError(
-                f"Authentication failed for '{company_id}': no secret key is configured for this division."
-            )
-        if secret_key != configured_key:
-            raise AuthenticationError(
-                f"Authentication failed for '{company_id}': the supplied secret key is invalid."
-            )
-        return company_policy
 
     def _compute_violations(
         self, package: PackageMetadata, company_policy: Dict[str, Any], eval_date_str: str
@@ -110,21 +87,97 @@ class PolicyEvaluator:
         return violations, rule_details, mandatory_failed
 
     # ------------------------------------------------------------------
-    # Enrichment: pipeline telemetry, pros/cons, risk & impact assessment
+    # Enrichment: 5-stage pipeline telemetry, pros/cons, risk & impact
     # ------------------------------------------------------------------
-    def _decision_resolution_status(self, decision: str, has_violations: bool) -> str:
-        if decision == "REJECTED":
-            return "REJECTED"
-        if has_violations:
-            return "ACCEPTED_WITH_WARNING"
-        return "ACCEPTED"
+    def _days_remaining(self, company_policy: Dict[str, Any]) -> int:
+        rollout = company_policy.get("rollout") or {}
+        return max(int(rollout.get("total_days", 30)) - int(rollout.get("dry_run_day", 12)), 0)
 
-    def _decision_resolution_detail(self, decision: str, mode: str, has_violations: bool) -> str:
+    def _build_pipeline(
+        self,
+        package: PackageMetadata,
+        violations: List[str],
+        mandatory_failed: bool,
+        mode: str,
+        decision: str,
+        http_status: int,
+    ) -> List[Dict[str, str]]:
+        """Return the 5-stage CI/CD & Curation pipeline telemetry."""
+        has_violations = len(violations) > 0
+        warning_mode = has_violations and mode == "dry_run"
+
+        if mandatory_failed:
+            curation_status = "SKIPPED"
+            curation_detail = "Halted after mandatory baseline failure"
+        elif not has_violations:
+            curation_status = "PASSED"
+            curation_detail = "All division curation and maturity rules satisfied"
+        elif warning_mode:
+            curation_status = "WARNING"
+            curation_detail = "Violations observed under dry-run; logged for manager review"
+        else:
+            curation_status = "VIOLATION"
+            curation_detail = "Division curation or maturity rule breached"
+
         if decision == "REJECTED":
-            return "Violations detected and division is in block enforcement mode; artifact blocked."
-        if has_violations:
-            return "Violations detected but division is in dry_run observation mode; artifact released with warnings."
-        return "All mandatory and division policies satisfied; artifact released."
+            disposition_status = "BLOCKED"
+            disposition_detail = (
+                "Mandatory baseline enforcement triggered 403 Forbidden"
+                if mandatory_failed
+                else f"Block enforcement active: {len(violations)} violation(s) rejected"
+            )
+        elif warning_mode:
+            disposition_status = "WARNING"
+            disposition_detail = (
+                "Dry-run observation mode: violations accepted with manager auto-alert"
+            )
+        else:
+            disposition_status = "PASSED"
+            disposition_detail = "Enterprise baselines and division policies satisfied"
+
+        return [
+            {
+                "step": "upstream_gate",
+                "label": "Upstream Gate",
+                "status": "PASSED",
+                "detail": (
+                    f"Resolved {package.name}@{package.version} from the authorized "
+                    "Artifactory remote repository"
+                ),
+            },
+            {
+                "step": "mandatory_baseline",
+                "label": "Mandatory Baseline",
+                "status": "FAILED" if mandatory_failed else "PASSED",
+                "detail": (
+                    "Global enterprise metadata completeness & disallowed-license check failed"
+                    if mandatory_failed
+                    else "Global enterprise metadata completeness & disallowed-license check passed"
+                ),
+            },
+            {
+                "step": "curation_policy",
+                "label": "7-Day Curation Rule",
+                "status": curation_status,
+                "detail": curation_detail,
+            },
+            {
+                "step": "mode_disposition",
+                "label": "Mode Disposition",
+                "status": disposition_status,
+                "detail": disposition_detail,
+            },
+            {
+                "step": "local_delivery",
+                "label": "Local Delivery",
+                "status": "DELIVERED" if http_status == 200 else "BLOCKED",
+                "detail": (
+                    "Simulated .tar.gz payload cleared for local artifact delivery"
+                    if http_status == 200
+                    else "Artifact download aborted; zero bytes delivered"
+                ),
+            },
+        ]
 
     def _build_pros_cons(
         self,
@@ -166,7 +219,7 @@ class PolicyEvaluator:
         allowed_licenses = company_policy.get("allowed_licenses")
         if allowed_licenses is not None:
             if package.license in allowed_licenses:
-                pros.append(f"Permitted commercial license '{package.license}'")
+                pros.append(f"Approved commercial license '{package.license}'")
             else:
                 cons.append(f"Disallowed license '{package.license}' for this division")
 
@@ -187,7 +240,8 @@ class PolicyEvaluator:
                 pros.append(f"Package meets {min_age}-day maturity cooling period")
             else:
                 cons.append(
-                    f"Immature package: Released only {age_days} days ago (< {min_age} days cooling threshold)"
+                    f"Immature package cooling violation: Released only {age_days} days ago "
+                    f"(< {min_age} days required)"
                 )
                 cons.append("High exposure to unvetted zero-day dependency confusion")
 
@@ -207,13 +261,14 @@ class PolicyEvaluator:
 
     def _build_risk_assessment(
         self,
-        decision: str,
-        mode: str,
         violations: List[str],
         mandatory_failed: bool,
-        age_days: int,
-        min_age: Optional[int],
+        mode: str,
+        company_policy: Dict[str, Any],
     ) -> Dict[str, str]:
+        min_age = company_policy.get("min_age_days")
+        days_remaining = self._days_remaining(company_policy)
+
         if not violations:
             operational_impact = "Builds proceed normally; artifact ingested without restriction."
             risk = "Low"
@@ -221,16 +276,96 @@ class PolicyEvaluator:
         elif mode == "dry_run":
             operational_impact = "Builds proceed under dry-run observation; enforcement is not yet active."
             risk = self._risk_level(violations, mandatory_failed)
-            action = "Allowed for 30-day grace period. Action: Team has 28 days to update before active block cutover."
+            action = (
+                f"Permitted during the observation window. Remediate within {days_remaining} days "
+                "before the weekend CR cutover to BLOCK mode."
+            )
         else:
             operational_impact = "Builds are blocked; the package cannot be ingested under block enforcement."
             risk = self._risk_level(violations, mandatory_failed)
-            action = "Ingestion blocked. Select an established version >= 7 days old and re-submit."
+            target = (
+                f"Select an established version >= {min_age} days old"
+                if min_age is not None
+                else "Select a compliant package version"
+            )
+            action = (
+                f"Ingestion blocked (zero bytes downloaded). {target} or contact "
+                "S&P Global Platform Security to request an exemption."
+            )
 
         return {
             "operational_impact": operational_impact,
             "security_risk_level": risk,
             "recommended_action": action,
+        }
+
+    def _build_notification(
+        self,
+        package: PackageMetadata,
+        company_policy: Dict[str, Any],
+        violations: List[str],
+        rule_details: Dict[str, Any],
+        mode: str,
+        http_status: int,
+    ) -> Dict[str, Any]:
+        """Build the exact post-evaluation feedback banner payload."""
+        age_days = rule_details.get("package_age_days")
+        min_age = company_policy.get("min_age_days")
+        days_remaining = self._days_remaining(company_policy)
+        immature_violation = any("Immature package violation" in v for v in violations)
+
+        if http_status == 200 and violations:
+            if immature_violation and age_days is not None and min_age is not None:
+                title = (
+                    f"⚠️ INGESTION PERMITTED UNDER DRY-RUN: Package is only {age_days} days old "
+                    f"(< {min_age} days required). S&P Global Curation policy will switch to "
+                    f"BLOCK in {days_remaining} days. An automated audit alert has been logged "
+                    "for your platform manager."
+                )
+            else:
+                title = (
+                    "⚠️ INGESTION PERMITTED UNDER DRY-RUN: Policy violations were detected "
+                    f"({'; '.join(violations)}). S&P Global Curation policy will switch to "
+                    f"BLOCK in {days_remaining} days. An automated audit alert has been logged "
+                    "for your platform manager."
+                )
+            return {
+                "kind": "warning",
+                "icon": "⚠️",
+                "title": title,
+                "detail": f"Division mode: {mode} · Artifact download permitted.",
+                "manager_alerted": True,
+            }
+
+        if http_status == 403:
+            if immature_violation and age_days is not None and min_age is not None:
+                title = (
+                    "🛑 INGESTION BLOCKED (403 Forbidden): Immature package cooling policy "
+                    f"violation (Age: {age_days} days < {min_age} days required). Artifact "
+                    "download aborted. Contact S&P Global Platform Security to request an "
+                    f"exemption or select a package >= {min_age} days old."
+                )
+            else:
+                title = (
+                    "🛑 INGESTION BLOCKED (403 Forbidden): "
+                    + " ".join(violations)
+                    + " Artifact download aborted. Contact S&P Global Platform Security to "
+                    "request an exemption."
+                )
+            return {
+                "kind": "blocked",
+                "icon": "🛑",
+                "title": title,
+                "detail": "Zero bytes downloaded.",
+                "manager_alerted": False,
+            }
+
+        return {
+            "kind": "approved",
+            "icon": "✅",
+            "title": "✅ INGESTION APPROVED (200 OK): Artifact satisfies all enterprise baselines and division policies.",
+            "detail": f"{package.name}@{package.version} cleared all curation gates for {company_policy.get('division_label', company_policy.get('company_id', ''))}.",
+            "manager_alerted": False,
         }
 
     def _build_enrichment(
@@ -243,62 +378,31 @@ class PolicyEvaluator:
         decision: str,
         http_status: int,
         eval_date_str: str,
+        rule_details: Dict[str, Any],
     ) -> Dict[str, Any]:
         age_days = self.calculate_package_age_days(package.release_date, eval_date_str)
         min_age = company_policy.get("min_age_days")
-        has_violations = len(violations) > 0
 
-        pipeline_steps = [
-            {
-                "step": "gateway_ingest",
-                "label": "Upstream Gate",
-                "status": "PASSED",
-                "detail": "Artifact fetched from simulated upstream registry",
-            },
-            {
-                "step": "authentication",
-                "label": "API Key Auth",
-                "status": "PASSED",
-                "detail": "Division secret API key validated",
-            },
-            {
-                "step": "mandatory_baseline",
-                "label": "Mandatory Baseline",
-                "status": "PASSED" if not mandatory_failed else "FAILED",
-                "detail": "Global enterprise metadata completeness & unlicensed check",
-            },
-            {
-                "step": "curation_policy",
-                "label": "Curation 7-Day Rule",
-                "status": "PASSED" if not has_violations else "VIOLATION",
-                "detail": "7-day maturity rule, license category & release stability evaluation",
-            },
-            {
-                "step": "decision_resolution",
-                "label": "Mode Resolution",
-                "status": self._decision_resolution_status(decision, has_violations),
-                "detail": self._decision_resolution_detail(decision, mode, has_violations),
-            },
-            {
-                "step": "artifact_delivery",
-                "label": "Artifact Delivery",
-                "status": "DELIVERED" if http_status == 200 else "BLOCKED",
-                "detail": "Simulated .tar.gz payload streamed or blocked at gate",
-            },
-        ]
-
+        pipeline_steps = self._build_pipeline(
+            package, violations, mandatory_failed, mode, decision, http_status
+        )
         security_pros, security_cons = self._build_pros_cons(
             package, company_policy, violations, mandatory_failed, age_days, min_age
         )
         risk_assessment = self._build_risk_assessment(
-            decision, mode, violations, mandatory_failed, age_days, min_age
+            violations, mandatory_failed, mode, company_policy
+        )
+        notification = self._build_notification(
+            package, company_policy, violations, rule_details, mode, http_status
         )
 
         return {
             "pipeline_steps": pipeline_steps,
             "security_pros": security_pros,
             "security_cons": security_cons,
+            "risk_and_impact": risk_assessment,
             "risk_and_impact_assessment": risk_assessment,
+            "notification": notification,
         }
 
     def classify_package(
@@ -340,19 +444,16 @@ class PolicyEvaluator:
         package: PackageMetadata,
         company_id: str,
         eval_date_str: str = DEFAULT_EVALUATION_DATE,
-        secret_key: Optional[str] = None,
     ) -> Dict[str, Any]:
-        # 1. Validate the division secret key (401 if invalid/missing)
-        company_policy = self._validate_secret_key(company_id, secret_key)
+        """Evaluate a package under the company's implicit division context."""
+        company_policy = self.config_loader.load_company_policy(company_id)
 
-        # 2. Compute violations across mandatory baseline + company rules + maturity
         violations, rule_details, mandatory_failed = self._compute_violations(
             package, company_policy, eval_date_str
         )
 
         company_mode = company_policy.get("mode", "block")
 
-        # 3. Resolve decision / mode / status
         if mandatory_failed:
             mode = "block"
             decision = "REJECTED"
@@ -392,7 +493,6 @@ class PolicyEvaluator:
             "rule_details": rule_details,
         }
 
-        # 4. Attach enriched telemetry (pipeline, pros/cons, risk assessment)
         result.update(
             self._build_enrichment(
                 package,
@@ -403,6 +503,7 @@ class PolicyEvaluator:
                 decision,
                 http_status,
                 eval_date_str,
+                rule_details,
             )
         )
         return result
