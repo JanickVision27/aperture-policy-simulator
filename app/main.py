@@ -2,27 +2,28 @@ import io
 import json
 import tarfile
 from pathlib import Path
+from urllib.parse import quote
 from typing import List
 
-from fastapi import FastAPI, HTTPException, Response, status
+from fastapi import FastAPI, HTTPException, Response
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.repository import PackageRepository
 from app.models import (
-    AuthenticationError,
     EvaluationRequest,
     ModeUpdateRequest,
     PackageMetadata,
+    RepositoryUpdateRequest,
 )
-from app.evaluator import PolicyEvaluator
-from app.config_loader import ConfigLoader, VALID_MODES
+from app.evaluator import PolicyEvaluator, DEFAULT_EVALUATION_DATE
+from app.config_loader import ConfigLoader
 from app.reporting import AuditReporter
 
 app = FastAPI(
     title="Aperture Policy Simulator",
     description="JFrog Curation-inspired Policy-as-Code Local Simulator",
-    version="2.0.0",
+    version="3.0.0",
 )
 
 repo = PackageRepository()
@@ -39,52 +40,11 @@ ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
 
 
-def _auth_failed_pipeline() -> list:
-    """Build pipeline telemetry for an authentication failure (HTTP 401)."""
-    return [
-        {
-            "step": "gateway_ingest",
-            "label": "Upstream Gate",
-            "status": "PASSED",
-            "detail": "Artifact fetched from simulated upstream registry",
-        },
-        {
-            "step": "authentication",
-            "label": "API Key Auth",
-            "status": "FAILED",
-            "detail": "Division secret API key missing or invalid",
-        },
-        {
-            "step": "mandatory_baseline",
-            "label": "Mandatory Baseline",
-            "status": "SKIPPED",
-            "detail": "Evaluation halted before baseline inspection",
-        },
-        {
-            "step": "curation_policy",
-            "label": "Curation 7-Day Rule",
-            "status": "SKIPPED",
-            "detail": "Evaluation halted before curation inspection",
-        },
-        {
-            "step": "decision_resolution",
-            "label": "Mode Resolution",
-            "status": "UNAUTHORIZED",
-            "detail": "Request rejected at the authentication gate",
-        },
-        {
-            "step": "artifact_delivery",
-            "label": "Artifact Delivery",
-            "status": "BLOCKED",
-            "detail": "No artifact streamed; request unauthorized",
-        },
-    ]
-
-
 @app.get("/")
 @app.get("/dashboard")
+@app.get("/admin")
 def dashboard():
-    """Serve the split-screen Project Aperture dashboard."""
+    """Serve the tabbed Project Aperture enterprise portal."""
     return FileResponse(str(STATIC_DIR / "index.html"))
 
 
@@ -103,16 +63,23 @@ def get_package(package_id: str):
     return pkg
 
 
+@app.get("/remote-repositories")
+def list_remote_repositories():
+    """Return the canonical Artifactory upstream remote repository catalog."""
+    return config_loader.get_remote_repository_catalog()
+
+
 @app.get("/companies")
 def list_companies():
-    """Return division metadata with full curated package objects.
+    """Return division metadata with rollout timeline, remote repository access,
+    active security mode, and full curated package objects.
 
-    Each company object includes its metadata, secret key, current mode,
-    maturity threshold, the curated `allowed_packages` ids, and a `packages`
-    array of full package objects annotated with a human-readable `tag` and a
-    `status` of either 'pass' or 'warn_or_block'.
+    Each company object includes its division label, active mode, policy label,
+    connected gateway URL, rollout timeline, assigned remote repositories with
+    endpoint status pills, and a `packages` array of full package objects
+    annotated with a human-readable `tag`, `status`, and `age_days`.
     """
-    eval_date = "2026-04-15"
+    eval_date = DEFAULT_EVALUATION_DATE
     companies = config_loader.list_companies()
     for company in companies:
         company_policy = config_loader.load_company_policy(company["company_id"])
@@ -128,10 +95,12 @@ def list_companies():
                     "id": pkg.id,
                     "name": pkg.name,
                     "version": pkg.version,
+                    "coordinates": f"{pkg.name}@{pkg.version}",
                     "release_date": pkg.release_date,
                     "release_type": pkg.release_type,
                     "license": pkg.license,
                     "publisher": pkg.publisher,
+                    "repository_url": pkg.repository_url,
                     "age_days": age_days,
                     "tag": tag,
                     "status": status,
@@ -141,51 +110,29 @@ def list_companies():
     return companies
 
 
-@app.post("/evaluate")
-def evaluate_package(req: EvaluationRequest, response: Response):
-    """
-    Evaluate a package request against mandatory baselines and company policies.
-
-    Returns HTTP 200 for ACCEPTED (including dry_run warnings), HTTP 401 for an
-    invalid/missing secret key, or HTTP 403 for REJECTED.
-    """
-    pkg = repo.get_package_by_id(req.package_id)
+def _run_evaluation(company_id: str, package_id: str, evaluation_date: str) -> dict:
+    """Resolve a package and run a policy evaluation under the division context."""
+    pkg = repo.get_package_by_id(package_id)
     if not pkg:
         raise HTTPException(
             status_code=404,
-            detail=f"Package '{req.package_id}' does not exist in the repository catalog.",
+            detail=f"Package '{package_id}' does not exist in the repository catalog.",
         )
-
     try:
-        result = evaluator.evaluate(
-            pkg, req.company_id, req.evaluation_date or "2026-04-15", secret_key=req.secret_key
-        )
-    except AuthenticationError as e:
-        return JSONResponse(
-            status_code=401,
-            content={
-                "detail": str(e),
-                "company_id": req.company_id,
-                "package_id": req.package_id,
-                "decision": "UNAUTHORIZED",
-                "http_status": 401,
-                "pipeline_steps": _auth_failed_pipeline(),
-                "security_pros": [],
-                "security_cons": ["Request rejected at the authentication gate"],
-                "risk_and_impact_assessment": {
-                    "operational_impact": "Builds are blocked; the request was rejected before policy evaluation.",
-                    "security_risk_level": "High",
-                    "recommended_action": "Provide a valid division secret key and re-submit the ingestion request.",
-                },
-            },
-        )
+        return evaluator.evaluate(pkg, company_id, evaluation_date or DEFAULT_EVALUATION_DATE)
     except FileNotFoundError as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e))
 
-    # Log to the local audit trail.
+
+@app.post("/evaluate")
+def evaluate_package(req: EvaluationRequest, response: Response):
+    """Evaluate a package request against mandatory baselines and company policies.
+
+    Returns HTTP 200 for ACCEPTED (including dry_run warnings) or HTTP 403 for
+    REJECTED. Division identity is implicit via `company_id`; no secret key.
+    """
+    result = _run_evaluation(req.company_id, req.package_id, req.evaluation_date)
     reporter.log_evaluation(result)
-
-    # Set the appropriate HTTP status code.
     response.status_code = result.get("http_status", 200)
     return result
 
@@ -195,14 +142,9 @@ def update_mode(req: ModeUpdateRequest):
     """Dynamically toggle ANY company's enforcement mode between dry_run and block.
 
     Updates the company's YAML file atomically and returns the refreshed,
-    fully-enriched company list so the dashboard can re-render all badges and
-    package catalogs in a single response.
+    fully-enriched company list so the dashboard can re-render all badges,
+    timelines, and package catalogs in a single response.
     """
-    if req.mode not in VALID_MODES:
-        raise HTTPException(
-            status_code=400,
-            detail=f"Invalid mode '{req.mode}'. Allowed modes: {', '.join(VALID_MODES)}.",
-        )
     try:
         updated_policy = config_loader.update_company_mode(req.company_id, req.mode)
     except FileNotFoundError as e:
@@ -213,6 +155,29 @@ def update_mode(req: ModeUpdateRequest):
         "company_id": req.company_id,
         "mode": updated_policy.get("mode"),
         "message": f"Company '{req.company_id}' mode updated to '{req.mode}'.",
+        "companies": list_companies(),
+    }
+
+
+@app.post("/api/repositories")
+def update_repositories(req: RepositoryUpdateRequest):
+    """Assign the upstream remote repositories a division is authorized to pull from.
+
+    Updates the company's YAML file atomically and returns the refreshed company
+    list with newly computed repository status pills.
+    """
+    try:
+        updated_policy = config_loader.update_company_repositories(
+            req.company_id, req.repositories
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    return {
+        "company_id": req.company_id,
+        "remote_repositories": updated_policy.get("remote_repositories", []),
+        "message": f"Remote repository access updated for '{req.company_id}'.",
         "companies": list_companies(),
     }
 
@@ -231,12 +196,11 @@ def get_audit(limit: int = 15):
 
 @app.post("/download")
 def download_package(req: EvaluationRequest):
-    """
-    Run a policy evaluation and, when the package is allowed (HTTP 200),
-    generate a real .tar.gz artifact archive and return it as a download.
+    """Run a policy evaluation and, when allowed (HTTP 200), generate a real
+    .tar.gz artifact archive in ingested_artifacts/ and return it as a download.
 
-    On 401 (unauthorized) or 403 (rejected) an error JSON payload is returned
-    and no artifact is produced.
+    On 403 (rejected) an error JSON payload is returned and no artifact is
+    produced; zero bytes are delivered.
     """
     pkg = repo.get_package_by_id(req.package_id)
     if not pkg:
@@ -245,32 +209,7 @@ def download_package(req: EvaluationRequest):
             detail=f"Package '{req.package_id}' does not exist in the repository catalog.",
         )
 
-    try:
-        result = evaluator.evaluate(
-            pkg, req.company_id, req.evaluation_date or "2026-04-15", secret_key=req.secret_key
-        )
-    except AuthenticationError as e:
-        return JSONResponse(
-            status_code=401,
-            content={
-                "detail": str(e),
-                "company_id": req.company_id,
-                "package_id": req.package_id,
-                "decision": "UNAUTHORIZED",
-                "http_status": 401,
-                "pipeline_steps": _auth_failed_pipeline(),
-                "security_pros": [],
-                "security_cons": ["Request rejected at the authentication gate"],
-                "risk_and_impact_assessment": {
-                    "operational_impact": "Builds are blocked; the request was rejected before policy evaluation.",
-                    "security_risk_level": "High",
-                    "recommended_action": "Provide a valid division secret key and re-submit the ingestion request.",
-                },
-            },
-        )
-    except FileNotFoundError as e:
-        raise HTTPException(status_code=400, detail=str(e))
-
+    result = _run_evaluation(req.company_id, req.package_id, req.evaluation_date)
     reporter.log_evaluation(result)
 
     if result.get("http_status") == 403:
@@ -296,7 +235,7 @@ def download_package(req: EvaluationRequest):
         "publisher": pkg.publisher,
         "repository_url": pkg.repository_url,
         "company_id": req.company_id,
-        "evaluation_date": req.evaluation_date or "2026-04-15",
+        "evaluation_date": req.evaluation_date or DEFAULT_EVALUATION_DATE,
         "decision": result.get("decision"),
         "mode": result.get("mode"),
         "audit_warnings": result.get("audit_warnings", []),
@@ -320,8 +259,22 @@ def download_package(req: EvaluationRequest):
 
     archive_path.write_bytes(buffer.getvalue())
 
+    # Carry the evaluation telemetry alongside the binary stream so the portal
+    # can animate the pipeline and display its banner from a single request.
+    telemetry = {
+        key: result.get(key)
+        for key in (
+            "company_id", "package_id", "package_name", "version", "mode",
+            "decision", "http_status", "rejection_reasons", "audit_warnings",
+            "pipeline_steps", "security_pros", "security_cons",
+            "risk_and_impact", "notification",
+        )
+    }
+    encoded_telemetry = quote(json.dumps(telemetry, separators=(",", ":")), safe="")
+
     return FileResponse(
         path=str(archive_path),
         media_type="application/gzip",
         filename=f"{pkg.name}-{pkg.version}.tar.gz",
+        headers={"X-Aperture-Evaluation": encoded_telemetry},
     )

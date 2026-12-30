@@ -12,9 +12,22 @@ class AuditReporter:
         self.reports_dir.mkdir(parents=True, exist_ok=True)
         self.log_file = self.reports_dir / "audit.log"
 
+    @staticmethod
+    def verdict_for(evaluation_result: Dict[str, Any]) -> str:
+        if evaluation_result.get("decision") == "REJECTED":
+            return "403 BLOCKED"
+        if evaluation_result.get("audit_warnings"):
+            return "200 DRY-RUN WARNING"
+        return "200 ACCEPTED"
+
     def log_evaluation(self, evaluation_result: Dict[str, Any]) -> None:
+        warnings = evaluation_result.get("audit_warnings") or []
         log_entry = {
             "timestamp": datetime.now().isoformat(),
+            "company": evaluation_result.get("company_id"),
+            "package": f"{evaluation_result.get('package_name', evaluation_result.get('package_id'))}@{evaluation_result.get('version', '?')}",
+            "verdict": self.verdict_for(evaluation_result),
+            "warnings": warnings,
             **evaluation_result,
         }
         with open(self.log_file, "a", encoding="utf-8") as f:
@@ -39,8 +52,10 @@ class AuditReporter:
     def get_audit_summary(self) -> Dict[str, Any]:
         if not self.log_file.exists():
             return {
+                "total": 0,
                 "total_evaluations": 0,
                 "accepted": 0,
+                "warnings": 0,
                 "accepted_with_warnings": 0,
                 "rejected": 0,
             }
@@ -70,8 +85,10 @@ class AuditReporter:
                     accepted += 1
 
         return {
+            "total": total,
             "total_evaluations": total,
             "accepted": accepted,
+            "warnings": warnings,
             "accepted_with_warnings": warnings,
             "rejected": rejected,
         }

@@ -1,101 +1,55 @@
 # 🛡️ Project Aperture – Local Policy Automation Simulator
 
 > **Enterprise Policy-as-Code Software Supply Chain Security Gate**
-> A JFrog Curation-inspired local simulator that intercepts third-party package ingestion requests, evaluates metadata against non-negotiable enterprise baselines and division-specific policies, enforces authentication and policy modes (`dry_run` vs `block`), executes real lightweight artifact packaging, and presents an executive split-screen web dashboard for live demonstrations.
+> A JFrog Curation-inspired local simulator with a 4-tab enterprise portal, phased rollout governance, Artifactory remote repository access mapping, animated 5-stage curation pipeline, and real-time manager audit notifications.
 
 ---
 
 ## 1. Executive Summary & Business Problem
 
 ### The Problem
-In April, a third-party package in the enterprise software supply chain introduced a
-critical security regression that propagated across multiple divisions before it could
-be contained. The incident exposed a gap: packages were being ingested into the
-ecosystem **without a deterministic, machine-enforced policy gate**. Human review was
-too slow, inconsistent, and unevenly applied across business units — some divisions
-allowed beta releases, others admitted unlicensed or immature packages, and untrusted
-publishers slipped through unchecked.
+A third-party package in the enterprise software supply chain introduced a critical
+security regression that propagated across multiple divisions before containment.
+The incident exposed the need for a deterministic, machine-enforced policy gate:
+human review was too slow and inconsistent across business units.
 
 ### The Solution
-**Project Aperture** simulates an enterprise **Policy-as-Code** security gateway modeled
-on **JFrog Curation** at S&P Global. Every external package ingestion request is:
+**Project Aperture** simulates an enterprise **Policy-as-Code** gateway modeled on
+**JFrog Curation** at S&P Global. Every package ingestion request is:
 
-1. **Authenticated** — the requesting division must present a valid secret key.
+1. **Scoped implicitly by division** — the `company_id` context authenticates the request; no secret keys are needed.
 2. **Checked for entitlement** — only packages curated for that division may proceed.
-3. **Evaluated** against a universal mandatory baseline (required metadata fields,
-   globally disallowed licenses) and division-specific policies (license whitelist,
-   release-type stability, publisher whitelist, 7-day maturity cooling rule).
-4. **Resolved** through an enforcement mode:
-   - `dry_run` — violations are accepted but logged as warnings (observation mode).
-   - `block` — violations are rejected with a `403` (enforcement mode).
-5. **Packaged** — accepted requests produce a real, downloadable `.tar.gz` artifact
-   archive containing simulated metadata and payload.
-
-The result is a deterministic, auditable, and demonstrable security gate that turns
-supply-chain risk mitigation into a repeatable, automated policy.
+3. **Evaluated** against a universal mandatory baseline (required metadata, globally disallowed licenses) and division policies (license whitelist, release-type stability, publisher allowlist, 7-day maturity cooling rule).
+4. **Resolved** through the live enforcement mode:
+   - `dry_run` — violations are accepted (`200`) with warnings and a manager auto-alert.
+   - `block` — violations are rejected (`403`) and zero bytes are downloaded.
+5. **Analyzed & packaged** — a 5-stage pipeline, security pros/cons, and operational impact
+   are returned; allowed requests produce a real `.tar.gz` archive in `ingested_artifacts/`.
 
 ---
 
-## 2. Architecture Diagram & Component Flow
+## 2. Portal Overview
 
-```
-┌──────────────────────────────────────────────────────────────────────────┐
-│                         PROJECT APERTURE GATEWAY                         │
-│                                                                          │
-│   ┌─────────────────┐    HTTP    ┌────────────────────────────────────┐ │
-│   │  Dashboard UI   │──────────▶ │         FastAPI Application       │ │
-│   │ (app/static)    │           │            app/main.py              │ │
-│   │  Split-screen   │           │                                     │ │
-│   │  Vanilla JS     │           │  ┌──────────────────────────────┐  │ │
-│   └─────────────────┘           │  │     PolicyEvaluator          │  │ │
-│                                 │  │   (app/evaluator.py)         │  │ │
-│   ┌─────────────────┐   POST    │  │ 1. Validate secret_key (401) │  │ │
-│   │  Dev Portal     │──────────▶│  │ 2. Check package entitlement │  │ │
-│   │  Evaluate /     │  /evaluate│  │ 3. Mandatory baseline rules  │  │ │
-│   │  Download       │  /download│  │ 4. Company rules             │  │ │
-│   └─────────────────┘           │  │ 5. 7-day maturity rule       │  │ │
-│                                 │  │ 6. Resolve mode (200/403)    │  │ │
-│   ┌─────────────────┐   POST    │  └───────────┬──────────────────┘  │ │
-│   │  Admin Console  │──────────▶│              ▼                       │ │
-│   │  Mode toggle    │  /api/mode│  ┌──────────────────────────────┐  │ │
-│   └─────────────────┘           │  │      ConfigLoader            │  │ │
-│                                 │  │   (app/config_loader.py)     │  │ │
-│                                 │  │   config/mandatory.yaml      │  │ │
-│                                 │  │   config/companies/*.yaml    │  │ │
-│                                 │  └──────────────────────────────┘  │ │
-│                                 │              │                      │ │
-│                                 │              ▼                      │ │
-│                                 │  ┌──────────────────────────────┐  │ │
-│                                 │  │     PackageRepository        │  │ │
-│                                 │  │   (app/repository.py)        │  │ │
-│                                 │  │   data/packages.json         │  │ │
-│                                 │  └──────────────────────────────┘  │ │
-│                                 │              │                      │ │
-│                                 │              ▼                      │ │
-│                                 │  ┌──────────────────────────────┐  │ │
-│                                 │  │      AuditReporter           │  │ │
-│                                 │  │   (app/reporting.py)         │  │ │
-│                                 │  │   reports/audit.log          │  │ │
-│                                 │  └──────────────────────────────┘  │ │
-│                                 │                                     │ │
-│                                 │   accepted → ingested_artifacts/    │ │
-│                                 │             {name}-{version}.tar.gz│ │
-│                                 └────────────────────────────────────┘ │
-└──────────────────────────────────────────────────────────────────────────┘
-```
+Open `http://127.0.0.1:8000/dashboard` (or `/admin`) to access the tabbed enterprise portal:
+
+| Tab | Purpose |
+|---|---|
+| **👮 Admin & Manager Portal** | Harsha (S&P Global CISO Lead): governance & rollout timeline cards with one-click mode toggles, Artifactory remote repository access mapping, KPI metrics, live 1.5s audit stream with quick filters and manager auto-alerts |
+| **🏢 Company A Portal** | Corporate Core Services — curated catalog, animated pipeline, pros/cons & impact |
+| **🏢 Company B Portal** | Digital Innovation Lab — 7-Day Maturity Cooling Window in Phase 1 dry-run |
+| **🏢 Company C Portal** | Analytics & Data Division — Trusted Publisher Allowlist enforcement |
 
 ### Component Flow
 | Component | Responsibility |
 |---|---|
-| **`app/main.py`** | FastAPI routes: dashboard, catalog, evaluate, mode toggle, download, reports. Mounts static files. |
-| **`app/evaluator.py`** | Core policy engine: secret-key auth, entitlement, mandatory + company rules, maturity, mode resolution. |
-| **`app/config_loader.py`** | Loads YAML policy configs; atomically mutates company modes. |
+| **`app/main.py`** | FastAPI routes: dashboard (`/`, `/dashboard`, `/admin`), catalog, `/companies`, `/evaluate`, `/api/mode`, `/api/repositories`, `/download`, reports. |
+| **`app/evaluator.py`** | Core policy engine: entitlement, mandatory baseline, company rules, 7-day maturity, 5-stage pipeline telemetry, pros/cons, risk & impact, notification banners. |
+| **`app/config_loader.py`** | YAML config loading, rollout timeline computation, remote repository catalog, atomic mode & repository updates (`tempfile` + `os.replace`). |
 | **`app/repository.py`** | Reads and serves the package catalog from `data/packages.json`. |
-| **`app/reporting.py`** | Appends JSONL audit logs; aggregates summary and recent-log queries. |
-| **`app/models.py`** | Pydantic schemas: `PackageMetadata`, `EvaluationRequest`, `ModeUpdateRequest`. |
-| **`app/static/index.html`** | Split-screen dashboard (Admin Console + Developer Portal). |
-| **`data/packages.json`** | Curated fictional package catalog (7 packages, deterministic dates). |
-| **`config/`** | Mandatory baseline + per-company policy YAML with secret keys. |
+| **`app/reporting.py`** | JSONL audit logs with verdicts and warnings; aggregate summary. |
+| **`app/models.py`** | Pydantic schemas: `PackageMetadata`, `EvaluationRequest`, `ModeUpdateRequest`, `RepositoryUpdateRequest`. |
+| **`app/static/index.html`** | 4-tab enterprise portal with animated pipeline tracker and live audit polling. |
+| **`config/companies/*.yaml`** | Per-company policy, rollout timeline, gateway URL, and authorized remote repositories. |
 
 ---
 
@@ -105,199 +59,82 @@ supply-chain risk mitigation into a repeatable, automated policy.
 - Python 3.10+
 - `pip`
 
-### 1. Create a Virtual Environment
 ```bash
-cd aperture-policy-simulator
 python3 -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
-```
-
-### 2. Install Dependencies
-```bash
-pip install --upgrade pip
 pip install -r requirements.txt
-```
-
-### 3. Start the Server
-```bash
 uvicorn app.main:app --reload
 ```
-The server starts at **http://127.0.0.1:8000**.
 
-### 4. Open the Dashboard
-Navigate to:
-```
-http://127.0.0.1:8000/dashboard
-```
-The interactive API documentation is available at:
-```
-http://127.0.0.1:8000/docs
-```
+Open **http://127.0.0.1:8000/dashboard** (interactive API docs at `/docs`).
 
-### Demo Division Secret Keys
-| Division | Company ID | Secret Key |
-|---|---|---|
-| Corporate Core Services | `company_a` | `SEC-KEY-COMPANY-A` |
-| Digital Innovation Lab | `company_b` | `SEC-KEY-COMPANY-B` |
-| Analytics & Data Division | `company_c` | `SEC-KEY-COMPANY-C` |
+No division secret keys are required — requests are authenticated implicitly by `company_id`.
 
 ---
 
-## 4. Five-Minute Demonstration Script (Manager / Harsha Presentation)
+## 4. Demonstration Script (Manager / Harsha Presentation)
 
-> **Setup:** Start the server, open `http://127.0.0.1:8000/dashboard`. The split-screen
-> dashboard shows the Admin & Manager Console (left) and the Division Developer Portal (right).
+### Minute 1 — Establish the Baseline
+1. On the **👮 Admin** tab, review the 3 governance cards: A & C in *Phase 3: Production Enforced (Block Mode)*, B in *Phase 1: Day 12 of 30 in Dry-Run Observation · ⏳ 18 Days Remaining*.
+2. Switch to the **🏢 Company B** tab and select `enterprise-auth-core` (31 days old).
+3. Click **📥 Ingest & Download Artifact**: all 5 pipeline stages turn green, the ✅ approval banner appears, pros/cons render, and a real `.tar.gz` downloads.
 
-### Minute 1 — Establish the Baseline (Universal Pass)
-1. On the **Developer Portal**, keep **Company B** selected (key auto-fills).
-2. Select **`enterprise-auth-core` (pkg-001)** — badge: *Stable Mature*.
-3. Click **🔍 Evaluate Metadata Only**.
-4. **Green banner:** `✅ ACCEPTED (200 OK): All mandatory and division rules passed.`
-5. **Audit feed** shows a green *ACCEPTED* entry. Metrics counter increments.
+### Minute 2 — Dry-Run Safety Net
+1. Select `rapid-json-engine` (2 days old) and click **🔍 Run Policy Check**.
+2. Stages 3 & 4 turn yellow; the exact dry-run warning banner states the 7-day rule and 18-day cutover; an automated manager alert appears in the Admin audit stream.
 
-### Minute 2 — Show the Dry-Run Safety Net (Immature Package)
-1. Select **`rapid-json-engine` (pkg-003)** — badge: *Immature (2d old)*.
-2. Click **📥 Ingest & Download Artifact**.
-3. **Yellow flashing banner:** `⚠️ ACCEPTED UNDER DRY-RUN: Package is only 2 days old!
-   Manager Notice: You have 28 days to update before enforcement.`
-4. A real **`.tar.gz`** artifact downloads to your machine (open it to verify
-   `metadata.json` + `artifact_payload.txt`).
-5. **Yellow** audit feed entry appears; *Dry-Run Warnings* metric increments.
+### Minute 3 — Live Cutover Toggle
+1. On **👮 Admin**, toggle Company B from `🟡 Dry Run` to `🛑 Block` with one click.
+2. Return to **🏢 Company B** — the header pill and mode reflect block mode immediately.
+3. Click **📥 Ingest & Download Artifact** on `rapid-json-engine`: red pipeline stages, 🛑 `403 Forbidden` banner, **zero bytes downloaded**.
 
-### Minute 3 — Flip to Enforcement Live (The Toggle)
-1. On the **Admin Console**, click **⚖️ Toggle Company B → Block**.
-2. The Company B badge switches from **DRY RUN (Observation)** to **BLOCK (Enforced)**.
-3. Back on the Developer Portal, re-click **📥 Ingest & Download Artifact** on the same
-   immature `pkg-003`.
-4. **Red banner:** `🛑 REJECTED & BLOCKED (403 Forbidden): Immature package rejected
-   by enterprise security policy.` **No download occurs.**
-5. **Red** audit feed entry; *Blocked Rejections* metric increments.
-
-### Minute 4 — Show Policy Enforcement (GPL License Block)
-1. Switch division to **Company A** (key auto-fills to `SEC-KEY-COMPANY-A`).
-2. Select **`legacy-db-connector` (pkg-004)** — badge: *GPL-3.0 Banned*.
-3. Click **🔍 Evaluate Metadata Only**.
-4. **Red banner:** `🛑 REJECTED & BLOCKED (403 Forbidden)` with the GPL license reason.
-5. Explain: Company A's license whitelist excludes GPL-3.0 — a hard enterprise baseline.
-
-### Minute 5 — Authentication & Audit Trail
-1. Clear/mistype the secret key and click **🔍 Evaluate Metadata Only**.
-2. **Red banner:** `🔒 UNAUTHORIZED (401): Invalid division secret key.`
-3. On the Admin Console, toggle Company B back to **Dry Run** and point to the live
-   **Metrics counters** and **Audit Feed** demonstrating full traceability.
-4. **Wrap up:** emphasize deterministic, auditable, and enforceable supply-chain gating.
+### Minute 4 — Other Division Rules & Repository Mapping
+1. **🏢 Company A**: `legacy-db-connector` (GPL-3.0) and `telemetry-agent` (beta) are blocked by license / release-type policy.
+2. **🏢 Company C**: `unverified-scraper` is blocked by the trusted publisher allowlist.
+3. **👮 Admin**: assign/revoke `remote-npm-central`, `remote-pypi-org`, `remote-maven-central`, or `corporate-virtual-repo` per division with instant status pills.
 
 ---
 
 ## 5. Automated Testing & CI/CD
 
-### Run the Test Suite
 ```bash
 pytest -v
 ```
-The suite covers catalog discovery, single-package lookup, secret-key validation,
-entitlement checks, mandatory baseline enforcement, 7-day maturity boundary testing,
-license restrictions, release-type filtering, publisher filtering, `dry_run` vs `block`
-resolution, all API endpoints, mode toggling, real `.tar.gz` downloads, and reports.
-
-### GitHub Actions CI
-A CI workflow (`.github/workflows/ci.yml`) runs on every push and pull request to `main`:
-- Sets up Python 3.12
-- Installs dependencies from `requirements.txt`
-- Executes `pytest -v`
-
-To merge, all checks must pass green. The workflow enforces that no regressions enter
-the policy engine or API contract.
+Covers catalog discovery, implicit division context, entitlement, mandatory baseline,
+7-day maturity boundary tests, license/release-type/publisher rules, mode resolution,
+timeline & remote repository endpoints, 5-stage pipeline telemetry, notifications,
+`.tar.gz` downloads, and audit reports. GitHub Actions CI runs `pytest -v` on pushes/PRs to `main`.
 
 ---
 
-## 6. Enterprise Rollout Lifecycle
-
-Project Aperture mirrors a controlled enterprise policy rollout, moving from observation
-to enforcement without disrupting developer productivity:
-
-1. **30-Day Dry-Run Observation Phase**
-   Divisions operate in `dry_run`. Immature, mislicensed, or untrusted packages are
-   *accepted with warnings* and logged to the audit trail. This builds telemetry and
-   developer familiarity without blocking delivery.
-
-2. **Communication Cadence**
-   Weekly manager summaries (via the audit feed and `/reports/summary`) surface
-   warning counts per division. Division leads receive targeted notices — e.g.,
-   *"You have 28 days to update before enforcement"* — for immature packages.
-
-3. **Weekend CR (Change-Request) Cutover**
-   Following the observation window, a scheduled weekend change request flips the
-   relevant divisions from `dry_run` to `block`. The single-click **mode toggle** in
-   the Admin Console performs this live; the cutover is logged and reversible.
-
-4. **Enforcement & Continuous Compliance**
-   Once in `block` mode, violations return `403` and artifacts are not ingested.
-   The audit log provides a continuous, tamper-evident compliance record for audit
-   and incident response.
-
----
-
-## 7. API Reference
+## 6. API Reference
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/` , `/dashboard` | Serve the split-screen dashboard. |
-| `GET` | `/packages` | List all catalog packages. |
-| `GET` | `/packages/{id}` | Single package metadata (404 if missing). |
-| `GET` | `/companies` | Division metadata with curated package lists & modes. |
-| `POST` | `/evaluate` | Run policy evaluation → `200` / `401` / `403`. |
-| `POST` | `/api/mode` | Toggle a company between `dry_run` and `block`. |
-| `POST` | `/download` | Evaluate + download a real `.tar.gz` on `200`; JSON error on `401`/`403`. |
-| `GET` | `/reports/summary` | Aggregate evaluation statistics. |
-| `GET` | `/reports/audit?limit=N` | Recent audit log entries. |
+| `GET` | `/` , `/dashboard` , `/admin` | Serve the 4-tab enterprise portal. |
+| `GET` | `/packages` , `/packages/{id}` | Package catalog and single lookup. |
+| `GET` | `/companies` | Division list with mode, rollout timeline, remote repository access, gateway, and curated packages. |
+| `GET` | `/remote-repositories` | Canonical Artifactory remote repository catalog. |
+| `POST` | `/evaluate` | Run policy evaluation → `200` / `403` with `pipeline_steps`, `security_pros`, `security_cons`, `risk_and_impact`, `notification`. |
+| `POST` | `/api/mode` | Atomically toggle a division between `dry_run` and `block`. |
+| `POST` | `/api/repositories` | Atomically assign authorized upstream remote repositories. |
+| `POST` | `/download` | Evaluate + stream real `.tar.gz` on `200` (telemetry in `X-Aperture-Evaluation` header); structured `403` JSON on block. |
+| `GET` | `/reports/summary` | Aggregate metrics (`total`, `accepted`, `warnings`, `rejected`). |
+| `GET` | `/reports/audit?limit=N` | Recent audit logs with timestamp, company, package, verdict, and warnings. |
 
-### Example: Evaluate
+### Example: Evaluate (no secret key)
 ```bash
 curl -X POST http://127.0.0.1:8000/evaluate \
   -H "Content-Type: application/json" \
-  -d '{"company_id":"company_b","package_id":"pkg-003","secret_key":"SEC-KEY-COMPANY-B"}'
+  -d '{"company_id":"company_b","package_id":"pkg-003"}'
 ```
 
 ### Example: Download Artifact
 ```bash
 curl -X POST http://127.0.0.1:8000/download \
   -H "Content-Type: application/json" \
-  -d '{"company_id":"company_a","package_id":"pkg-001","secret_key":"SEC-KEY-COMPANY-A"}' \
+  -d '{"company_id":"company_a","package_id":"pkg-001"}' \
   -O enterprise-auth-core-2.4.0.tar.gz
-```
-
----
-
-## 8. Repository Structure
-```
-aperture-policy-simulator/
-├── app/
-│   ├── __init__.py
-│   ├── main.py            # FastAPI routes + static mount
-│   ├── models.py          # Pydantic schemas + AuthenticationError
-│   ├── evaluator.py       # Core policy engine
-│   ├── config_loader.py   # YAML config loading + mode mutation
-│   ├── repository.py      # Package catalog access
-│   ├── reporting.py       # Audit log + summary
-│   └── static/
-│       └── index.html     # Split-screen dashboard
-├── config/
-│   ├── mandatory.yaml     # Universal baseline
-│   └── companies/         # Per-company policies + secret keys
-├── data/
-│   └── packages.json      # Curated 7-package catalog
-├── ingested_artifacts/    # Generated .tar.gz archives
-├── reports/
-│   └── audit.log          # JSONL audit trail
-├── tests/
-│   ├── test_repository.py
-│   ├── test_evaluator.py
-│   └── test_api.py
-├── .github/workflows/ci.yml
-├── requirements.txt
-├── pytest.ini
-└── README.md
 ```
 
 ---

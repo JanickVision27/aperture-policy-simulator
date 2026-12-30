@@ -1,4 +1,5 @@
 from app.repository import PackageRepository
+from app.evaluator import PolicyEvaluator
 
 
 def test_repository_loads_all_packages():
@@ -48,3 +49,22 @@ def test_repository_rapid_json_engine_renamed():
     assert pkg is not None
     assert pkg.name == "rapid-json-engine"
     assert pkg.release_date == "2026-04-13"
+
+
+def test_repository_metadata_supports_division_package_cards():
+    """Curated division packages expose full metadata and deterministic ages."""
+    repo = PackageRepository()
+    evaluator = PolicyEvaluator()
+    expected = {
+        "pkg-001": 31,
+        "pkg-003": 2,
+        "pkg-005": 7,
+    }
+    for pkg_id, age in expected.items():
+        pkg = repo.get_package_by_id(pkg_id)
+        assert pkg is not None
+        assert all(
+            getattr(pkg, field)
+            for field in ("id", "name", "version", "release_date", "release_type", "license", "publisher", "repository_url")
+        )
+        assert evaluator.calculate_package_age_days(pkg.release_date, "2026-04-15") == age
