@@ -33,7 +33,10 @@ class PolicyEvaluator:
 
         # 1. Package entitlement for the requested division
         allowed_packages = company_policy.get("allowed_packages", [])
-        if allowed_packages and package.id not in allowed_packages:
+        # Generated repository-browser packages are entitled through their
+        # assigned repository. The original curated allowlist remains unchanged
+        # for the seven legacy packages and their existing results.
+        if allowed_packages and package.id not in allowed_packages and not getattr(package, "sample", False):
             violations.append(
                 f"Package entitlement violation: '{package.id}' is not in the allowed package "
                 f"list for this division. Allowed: {allowed_packages}"
@@ -142,7 +145,7 @@ class PolicyEvaluator:
                 "status": "PASSED",
                 "detail": (
                     f"Resolved {package.name}@{package.version} from the authorized "
-                    "Artifactory remote repository"
+                    "configured upstream repository"
                 ),
             },
             {
@@ -202,7 +205,9 @@ class PolicyEvaluator:
         # Entitlement
         allowed_packages = company_policy.get("allowed_packages", [])
         if allowed_packages:
-            if package.id in allowed_packages:
+            if getattr(package, "sample", False):
+                pros.append("Package is entitled through its assigned repository")
+            elif package.id in allowed_packages:
                 pros.append("Package is entitled for this division's curated catalog")
             else:
                 cons.append("Package is not entitled for this division's curated catalog")
@@ -386,6 +391,28 @@ class PolicyEvaluator:
         pipeline_steps = self._build_pipeline(
             package, violations, mandatory_failed, mode, decision, http_status
         )
+        # Clickable stage details expose both the rule and the actual package
+        # value without changing the established status/label schema.
+        pipeline_rules = [
+            "Repository assignment and package entitlement",
+            "Required metadata and globally disallowed licenses",
+            "Release type, license, publisher, and maturity rules",
+            "Dry Run permits warnings; Block rejects violations",
+            "Deliver an artifact only after a successful policy check",
+        ]
+        actual_values = [
+            f"{getattr(package, 'repository_id', None) or 'legacy catalog'} · {package.name}@{package.version}",
+            f"License: {package.license}; required metadata checked",
+            (
+                f"Age: {age_days} days; threshold: {min_age if min_age is not None else 7} days; "
+                f"release: {package.release_type}; license: {package.license}; publisher: {package.publisher}"
+            ),
+            f"Mode: {mode}; decision: {decision}",
+            f"HTTP {http_status}; {'artifact delivered' if http_status == 200 else 'zero bytes downloaded'}",
+        ]
+        for step, rule, actual_value in zip(pipeline_steps, pipeline_rules, actual_values):
+            step["rule"] = rule
+            step["actual_value"] = actual_value
         security_pros, security_cons = self._build_pros_cons(
             package, company_policy, violations, mandatory_failed, age_days, min_age
         )
@@ -453,6 +480,8 @@ class PolicyEvaluator:
         )
 
         company_mode = company_policy.get("mode", "block")
+        age_days = self.calculate_package_age_days(package.release_date, eval_date_str)
+        min_age = company_policy.get("min_age_days")
 
         if mandatory_failed:
             mode = "block"
@@ -491,6 +520,8 @@ class PolicyEvaluator:
             "rejection_reasons": rejection_reasons,
             "audit_warnings": audit_warnings,
             "rule_details": rule_details,
+            "package_age_days": age_days,
+            "minimum_age_days": min_age if min_age is not None else 7,
         }
 
         result.update(

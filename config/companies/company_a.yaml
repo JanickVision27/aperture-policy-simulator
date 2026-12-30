@@ -9,9 +9,7 @@ rollout:
   total_days: 30
   cutover_target: Next Weekend
 remote_repositories:
-- remote-pypi-org
-- remote-maven-central
-- corporate-virtual-repo
+- remote-npm-central
 allowed_release_types:
 - stable
 allowed_licenses:
