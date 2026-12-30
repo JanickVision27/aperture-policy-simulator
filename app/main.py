@@ -1,12 +1,13 @@
 import io
 import json
+import os
 import tarfile
 from pathlib import Path
 from urllib.parse import quote
 from typing import Any, Dict, List, Optional
 
 from fastapi import FastAPI, HTTPException, Request, Response
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.repository import PackageRepository, LEGACY_REPOSITORY_TYPES
@@ -17,8 +18,16 @@ from app.models import (
     RepositoryUpdateRequest,
 )
 from app.evaluator import PolicyEvaluator, DEFAULT_EVALUATION_DATE
-from app.config_loader import ConfigLoader
-from app.reporting import AuditReporter
+from app.config_loader import ConfigLoader, RUNTIME_COMPANY_OVERRIDES
+from app.reporting import AuditReporter, RUNTIME_AUDIT_LOGS
+
+# Resolve every runtime resource from the project root, not the process cwd.
+BASE_DIR = Path(__file__).resolve().parent.parent
+CONFIG_DIR = BASE_DIR / "config"
+DATA_DIR = BASE_DIR / "data"
+TEMPLATES_DIR = BASE_DIR / "templates"
+STATIC_DIR = BASE_DIR / "app" / "static"
+ARTIFACTS_DIR = BASE_DIR / "ingested_artifacts"
 
 app = FastAPI(
     title="Aperture Policy Simulator",
@@ -26,15 +35,16 @@ app = FastAPI(
     version="3.1.0",
 )
 
-repo = PackageRepository()
-evaluator = PolicyEvaluator()
-reporter = AuditReporter()
-config_loader = ConfigLoader()
+config_loader = ConfigLoader(config_dir=CONFIG_DIR)
+repo = PackageRepository(
+    data_path=DATA_DIR / "packages.json",
+    sample_data_path=DATA_DIR / "sample_packages.json",
+)
+evaluator = PolicyEvaluator(config_loader=config_loader)
+reporter = AuditReporter(reports_dir=BASE_DIR / "reports")
 
-# Directories for the dashboard and generated ingested artifacts.
-STATIC_DIR = Path(__file__).resolve().parent / "static"
-ARTIFACTS_DIR = Path(__file__).resolve().parent.parent / "ingested_artifacts"
-ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+# Public aliases for the process-local serverless fallback stores.  The
+# loaders/reporters use these same objects, so all app instances stay in sync.
 
 # Serve the dashboard front-end from app/static (html=True enables directory index).
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
@@ -48,11 +58,29 @@ PIPELINE_LABELS = [
 ]
 
 
-def _company_policy(company_id: str) -> Dict[str, Any]:
+def load_company_yaml(company_id: str) -> dict:
+    """Load a company policy, preferring its in-memory serverless override."""
     try:
         return config_loader.load_company_policy(company_id)
     except FileNotFoundError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+def save_company_yaml(company_id: str, data: dict) -> dict:
+    """Save a policy locally when possible and always retain its runtime copy."""
+    try:
+        return config_loader.save_company_policy(company_id, data)
+    except FileNotFoundError as e:
+        raise HTTPException(status_code=404, detail=str(e)) from e
+
+
+def record_audit_entry(entry: dict) -> None:
+    """Record audit telemetry without requiring a writable reports directory."""
+    reporter.record_audit_entry(entry)
+
+
+def _company_policy(company_id: str) -> Dict[str, Any]:
+    return load_company_yaml(company_id)
 
 
 def _repository_definition(repository_id: str) -> Dict[str, Any]:
@@ -510,8 +538,8 @@ def download_package(req: EvaluationRequest):
             },
         )
 
-    # HTTP 200 (ACCEPTED or dry_run with warnings) -> build a real .tar.gz archive.
-    archive_path = ARTIFACTS_DIR / f"{pkg.name}-{pkg.version}.tar.gz"
+    # HTTP 200 (ACCEPTED or dry_run with warnings) -> build a real .tar.gz
+    # archive entirely in memory.  No temporary file is needed to stream it.
     buffer = io.BytesIO()
     metadata = {
         "package_id": pkg.id,
@@ -545,7 +573,18 @@ def download_package(req: EvaluationRequest):
         payload_info.size = len(payload_bytes)
         tar.addfile(payload_info, io.BytesIO(payload_bytes))
 
-    archive_path.write_bytes(buffer.getvalue())
+    archive_bytes = buffer.getvalue()
+    if not (os.getenv("VERCEL") or os.getenv("VERCEL_ENV")):
+        # Keep the local demo's artifact directory behavior for existing users.
+        # On Vercel this write is skipped; elsewhere it is best-effort and can
+        # never prevent the in-memory response from being delivered.
+        archive_path = ARTIFACTS_DIR / f"{pkg.name}-{pkg.version}.tar.gz"
+        try:
+            archive_path.parent.mkdir(parents=True, exist_ok=True)
+            archive_path.write_bytes(archive_bytes)
+        except OSError:
+            pass
+
     telemetry = {
         key: result.get(key)
         for key in (
@@ -557,9 +596,13 @@ def download_package(req: EvaluationRequest):
         )
     }
     encoded_telemetry = quote(json.dumps(telemetry, separators=(",", ":")), safe="")
-    return FileResponse(
-        path=str(archive_path),
+    filename = f"{pkg.name}-{pkg.version}.tar.gz"
+    buffer.seek(0)
+    return StreamingResponse(
+        buffer,
         media_type="application/gzip",
-        filename=f"{pkg.name}-{pkg.version}.tar.gz",
-        headers={"X-Aperture-Evaluation": encoded_telemetry},
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Aperture-Evaluation": encoded_telemetry,
+        },
     )

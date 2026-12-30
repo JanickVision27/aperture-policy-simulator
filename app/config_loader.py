@@ -1,5 +1,6 @@
 import os
 import tempfile
+from copy import deepcopy
 from pathlib import Path
 from typing import Dict, Any
 
@@ -7,7 +8,17 @@ import yaml
 
 CONFIG_DIR = Path(__file__).resolve().parent.parent / "config"
 
+# Serverless functions can have a read-only project filesystem.  Keep a
+# process-local mirror so a failed YAML write does not lose an admin update.
+# The main module exposes this same dictionary as RUNTIME_COMPANY_OVERRIDES.
+RUNTIME_COMPANY_OVERRIDES: Dict[str, Dict[str, Any]] = {}
+
 VALID_MODES = ("dry_run", "block")
+
+
+def _serverless_runtime() -> bool:
+    return bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV"))
+
 
 # Canonical Artifactory upstream remote repositories available for division mapping.
 REMOTE_REPOSITORIES = [
@@ -46,7 +57,14 @@ VALID_REPOSITORY_IDS = tuple(repo["id"] for repo in REMOTE_REPOSITORIES)
 
 class ConfigLoader:
     def __init__(self, config_dir: Path = CONFIG_DIR):
-        self.config_dir = config_dir
+        self.config_dir = Path(config_dir)
+        # The default application loader shares the public runtime mirror.
+        # Custom directories remain isolated, as they were before serverless
+        # support was added.
+        if self.config_dir.resolve() == Path(CONFIG_DIR).resolve():
+            self.runtime_overrides = RUNTIME_COMPANY_OVERRIDES
+        else:
+            self.runtime_overrides = {}
 
     def load_mandatory_rules(self) -> Dict[str, Any]:
         mandatory_path = self.config_dir / "mandatory.yaml"
@@ -56,6 +74,11 @@ class ConfigLoader:
             return yaml.safe_load(f)
 
     def load_company_policy(self, company_id: str) -> Dict[str, Any]:
+        # Prefer the runtime mirror once an update has been made.  This is
+        # essential when the original YAML remains readable but is read-only.
+        if company_id in self.runtime_overrides:
+            return deepcopy(self.runtime_overrides[company_id])
+
         company_path = self.config_dir / "companies" / f"{company_id}.yaml"
         if not company_path.exists():
             raise FileNotFoundError(f"Policy configuration for company '{company_id}' not found.")
@@ -109,11 +132,22 @@ class ConfigLoader:
         """
         companies_dir = self.config_dir / "companies"
         companies = []
-        if not companies_dir.exists():
+        try:
+            if not companies_dir.exists():
+                return companies
+            yaml_paths = sorted(companies_dir.glob("*.yaml"))
+        except OSError:
             return companies
-        for yaml_path in sorted(companies_dir.glob("*.yaml")):
-            with open(yaml_path, "r", encoding="utf-8") as f:
-                data = yaml.safe_load(f) or {}
+
+        for yaml_path in yaml_paths:
+            try:
+                # Use the same override-aware loader as evaluations and admin
+                # updates, rather than bypassing the runtime mirror here.
+                data = self.load_company_policy(yaml_path.stem)
+            except (FileNotFoundError, OSError):
+                # A disappearing or unreadable file should not prevent other
+                # companies from being listed in a serverless runtime.
+                continue
             company_id = data.get("company_id", yaml_path.stem)
             assigned = list(data.get("remote_repositories") or [])
             companies.append(
@@ -154,20 +188,42 @@ class ConfigLoader:
 
     def _update_company_fields(self, company_id: str, updates: Dict[str, Any]) -> Dict[str, Any]:
         company_path = self.config_dir / "companies" / f"{company_id}.yaml"
-        if not company_path.exists():
+        try:
+            company_exists = company_path.exists()
+        except OSError:
+            company_exists = False
+        if company_id not in self.runtime_overrides and not company_exists:
             raise FileNotFoundError(
                 f"Policy configuration for company '{company_id}' not found."
             )
 
-        with open(company_path, "r", encoding="utf-8") as f:
-            data = yaml.safe_load(f) or {}
-
+        data = self.load_company_policy(company_id)
         if data.get("company_id") != company_id:
             raise ValueError(f"Company id mismatch in config file for '{company_id}'.")
 
-        data.update(updates)
-        self._write_company_policy(company_path, data)
-        return self.load_company_policy(company_id)
+        data.update(deepcopy(updates))
+        # Mirror before attempting disk I/O.  On a read-only deployment the
+        # mirror is the authoritative state for this function instance.
+        self.runtime_overrides[company_id] = deepcopy(data)
+        if not _serverless_runtime():
+            try:
+                self._write_company_policy(company_path, data)
+            except OSError:
+                # The in-memory update is already complete; local persistence
+                # is best-effort and must not fail the admin request.
+                pass
+        return deepcopy(data)
+
+    def save_company_policy(self, company_id: str, data: Dict[str, Any]) -> Dict[str, Any]:
+        """Save a company policy, retaining an in-memory fallback on OSError."""
+        if not isinstance(data, dict):
+            raise ValueError("Company policy must be a dictionary.")
+        if data.get("company_id", company_id) != company_id:
+            raise ValueError(f"Company id mismatch in config file for '{company_id}'.")
+        # Preserve the existing 404 behavior for unknown companies while
+        # allowing an existing runtime override to be updated without disk.
+        self.load_company_policy(company_id)
+        return self._update_company_fields(company_id, data)
 
     def update_company_mode(self, company_id: str, new_mode: str) -> Dict[str, Any]:
         """Safely mutate a company's enforcement mode in its YAML config."""
