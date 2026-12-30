@@ -40,18 +40,18 @@ def restore_company_state():
 def test_sample_catalog_is_deterministic_and_repository_scoped():
     samples = repo.get_sample_packages()
     assert generate() == json.loads(repo.sample_data_path.read_text(encoding="utf-8"))
-    assert len(samples) == 600
+    assert len(samples) == 40
     assert len(repo.get_all_packages()) == 7
-    assert len(repo.get_all_packages(include_samples=True)) == 607
+    assert len(repo.get_all_packages(include_samples=True)) == 47
 
     for repository_id in ("remote-npm-central", "remote-pypi-org", "remote-maven-central"):
         records = repo.get_repository_packages(repository_id)
-        assert len(records) == 150
+        assert len(records) == 10
         expected_type = repository_id.removeprefix("remote-").removesuffix("-central").replace("pypi-org", "pypi")
         assert {record.package_type for record in records} == {expected_type}
 
     virtual = repo.get_repository_packages("corporate-virtual-repo")
-    assert len(virtual) == 150
+    assert len(virtual) == 10
     assert {record.package_type for record in virtual} == {"npm", "pypi", "maven"}
     assert all(record.source_package_id for record in virtual)
     assert samples == repo.get_sample_packages()
@@ -70,11 +70,11 @@ def test_repository_listing_filters_and_paginates_on_the_server():
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["total"] == 150
+    assert data["total"] == 10
     assert data["page"] == 2
     assert data["page_size"] == 5
     assert len(data["items"]) == 5
-    assert data["total_pages"] == 30
+    assert data["total_pages"] == 2
     assert all("sample-npm" in item["id"] and item["package_type"] == "npm" for item in data["items"])
 
     first = data["items"][0]
