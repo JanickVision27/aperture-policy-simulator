@@ -274,15 +274,18 @@
   .pkg-side { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
   .pkg-side .icon { width: 16px; height: 16px; color: var(--muted); }
   @media (max-width: 600px) { .pkg-row { padding: 16px; gap: 8px; flex-wrap: wrap; } .pkg-side { margin-left: auto; } .pkg-side .pill { padding: 8px; } }
-  .selected-summary { display: flex; align-items: center; gap: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-soft); }
+  .selected-summary { display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: start; gap: 16px; padding: 16px; margin-bottom: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-soft); }
+  .selected-summary .selected-package-icon { grid-column: 1; grid-row: 1 / span 2; }
+  .selected-summary .selected-package-copy { grid-column: 2; grid-row: 1; }
+  .selected-summary .pill { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 8px; }
   .selected-package-icon { width: 48px; height: 48px; }
   .selected-package-copy { min-width: 0; flex: 1; }
   .selected-eyebrow { display: block; color: var(--muted); font-size: var(--fs-sm); font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }
   .selected-name { margin-top: 4px; font-size: var(--fs-lg); font-weight: 650; overflow-wrap: anywhere; }
   .selected-version { color: var(--muted); font-size: var(--fs-sm); margin-top: 4px; }
-  .detail-list { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 16px; font-size: var(--fs-sm); }
+  .detail-list { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 8px 16px; font-size: var(--fs-sm); }
   .detail-list dt { color: var(--muted); }
-  .detail-list dd { color: var(--text); font-weight: 500; word-break: break-all; }
+  .detail-list dd { color: var(--text); font-weight: 500; word-break: normal; overflow-wrap: anywhere; }
   .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 24px; padding-top: 24px; border-top: 1px solid var(--border); }
 
   /* ---------- Pipeline and results ---------- */
@@ -406,6 +409,75 @@
     .selected-package-copy { grid-column: 2; grid-row: 1; }
     .selected-summary .pill { grid-column: 2; grid-row: 2; margin-left: 0; justify-self: start; }
     .selected-name { overflow-wrap: break-word; }
+  }
+
+  /* ---------- Repository browser ---------- */
+  .repository-browser { display: grid; grid-template-columns: 220px minmax(0, 1.35fr) minmax(300px, 1fr); gap: 24px; align-items: start; margin-bottom: 24px; }
+  .repository-sidebar, .repository-catalog, .package-details { min-width: 0; margin-bottom: 0; }
+  .repository-list { display: flex; flex-direction: column; }
+  .repository-row { appearance: none; width: 100%; display: flex; align-items: center; gap: 16px; padding: 16px; border: none; border-bottom: 1px solid var(--border); background: var(--surface); color: var(--text); text-align: left; font: inherit; }
+  .repository-row:last-child { border-bottom: none; }
+  .repository-row:hover { background: var(--surface-soft); }
+  .repository-row.active { background: var(--division-accent-bg); box-shadow: inset 4px 0 0 var(--division-accent); }
+  .repository-row-icon { width: 32px; height: 32px; border-radius: var(--r); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; color: var(--division-accent); background: var(--division-accent-bg); }
+  .repository-row-icon .icon { width: 16px; height: 16px; }
+  .repository-row-copy { min-width: 0; }
+  .repository-row-name { display: block; font-size: var(--fs-sm); font-weight: 650; overflow-wrap: anywhere; }
+  .repository-row-meta { display: block; margin-top: 4px; color: var(--muted); font-size: var(--fs-sm); }
+  .repository-empty { padding: 24px; color: var(--muted); font-size: var(--fs-md); }
+  .repository-tools { display: grid; grid-template-columns: minmax(160px, 1fr) repeat(3, auto); gap: 8px; padding: 16px 24px; border-bottom: 1px solid var(--border); background: var(--surface-soft); }
+  .search-box { min-height: 40px; padding: 8px 16px; border: 1px solid var(--border-strong); border-radius: var(--r); background: var(--surface); color: var(--text); font-size: var(--fs-sm); overflow-wrap: anywhere; }
+  .search-box:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+  .search-box:empty::before { content: attr(data-placeholder); color: var(--muted); }
+  .filter-select { min-width: 0; max-width: 150px; padding: 8px; border: 1px solid var(--border-strong); border-radius: var(--r); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); }
+  .repository-package-list { max-height: 560px; overflow-y: auto; }
+  .repository-package-list .pkg-row { padding-left: 16px; padding-right: 16px; }
+  .pagination { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--border); color: var(--muted); font-size: var(--fs-sm); }
+  .pagination .btn-text:disabled { opacity: .4; cursor: default; }
+  .mobile-back { display: none; }
+  .age-meter { margin-bottom: 24px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-soft); }
+  .age-meter[hidden], .stage-detail[hidden] { display: none; }
+  .age-meter-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .age-meter-title { font-size: var(--fs-md); font-weight: 650; }
+  .age-meter-value { color: var(--muted); font-size: var(--fs-sm); }
+  .age-track { position: relative; height: 8px; margin-top: 16px; border-radius: 999px; background: var(--neutral-bg); }
+  .age-fill { height: 100%; border-radius: 999px; background: var(--blue); }
+  .age-fill.warning { background: var(--amber); }
+  .age-fill.passed { background: var(--green); }
+  .age-threshold { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--text); }
+  .age-labels { display: flex; justify-content: space-between; gap: 16px; margin-top: 8px; color: var(--muted); font-size: var(--fs-sm); }
+  .stage-detail { margin-top: 16px; padding: 16px; border: 1px solid var(--border); border-radius: var(--r); background: var(--surface-soft); }
+  .stage-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+  .stage-detail h4 { font-size: var(--fs-lg); }
+  .stage-detail-grid { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 8px 16px; margin-top: 16px; font-size: var(--fs-sm); }
+  .stage-detail-grid dt { color: var(--muted); }
+  .stage-detail-grid dd { color: var(--text); overflow-wrap: anywhere; }
+  .stage-detail .stage-detail-note { margin-top: 16px; color: var(--muted); font-size: var(--fs-sm); }
+
+  @media (max-width: 1100px) {
+    .repository-browser { grid-template-columns: 200px minmax(0, 1fr); }
+    .package-details { grid-column: 1 / -1; }
+    .repository-tools { grid-template-columns: minmax(160px, 1fr) repeat(3, auto); }
+  }
+  @media (max-width: 700px) {
+    .repository-browser { display: block; }
+    .repository-sidebar, .repository-catalog, .package-details { margin-bottom: 16px; }
+    .repository-browser[data-mobile-step="repositories"] .repository-catalog,
+    .repository-browser[data-mobile-step="repositories"] .package-details,
+    .repository-browser[data-mobile-step="packages"] .repository-sidebar,
+    .repository-browser[data-mobile-step="packages"] .package-details,
+    .repository-browser[data-mobile-step="details"] .repository-sidebar,
+    .repository-browser[data-mobile-step="details"] .repository-catalog { display: none; }
+    .repository-browser[data-mobile-step="repositories"] + .pipeline-block,
+    .repository-browser[data-mobile-step="packages"] + .pipeline-block { display: none; }
+    .mobile-back { display: inline-flex; }
+    .repository-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px; }
+    .search-box { grid-column: 1 / -1; }
+    .filter-select { max-width: none; width: 100%; }
+    .repository-package-list { max-height: none; overflow: visible; }
+    .pagination { padding: 16px; }
+    .age-meter-head { align-items: flex-start; }
+    .stage-detail-grid { grid-template-columns: 96px minmax(0, 1fr); }
   }
 </style>
 </head>
@@ -583,29 +655,45 @@
     </div>
   </div>
 
-  <div class="division-grid">
-    <div class="block packages-block">
-      <div class="block-head"><div class="block-title"><span class="block-icon blue" aria-hidden="true"><svg class="icon"><use href="#icon-package"></use></svg></span><div><h3>Packages</h3><span class="note">Curated artifact catalog</span></div></div><span class="note" data-field="pkg-count"></span></div>
-      <div class="pkg-list" data-field="pkg-list"></div>
-    </div>
+  <div class="repository-browser" data-field="repository-browser" data-mobile-step="repositories">
+    <aside class="block repository-sidebar">
+      <div class="block-head"><div class="block-title"><span class="block-icon blue" aria-hidden="true"><svg class="icon"><use href="#icon-layers"></use></svg></span><div><h3>Repositories</h3><span class="note">Assigned to this division</span></div></div></div>
+      <div class="repository-list" data-field="repository-list"></div>
+    </aside>
 
-    <div class="block selected-block">
-      <div class="block-head"><div class="block-title"><span class="block-icon violet" aria-hidden="true"><svg class="icon"><use href="#icon-shield-check"></use></svg></span><div><h3>Selected package</h3><span class="note">Inspect before running</span></div></div></div>
+    <section class="block repository-catalog">
+      <div class="block-head">
+        <div class="block-title"><span class="block-icon cyan" aria-hidden="true"><svg class="icon"><use href="#icon-package"></use></svg></span><div><h3 data-field="repository-title">Packages</h3><span class="note">Server-side catalog</span></div></div>
+        <button class="btn btn-text mobile-back" data-action="browser-back" data-back-to="repositories">Back to repositories</button>
+        <span class="note" data-field="repository-count"></span><span class="note" data-field="pkg-count" hidden></span>
+      </div>
+      <div class="repository-tools">
+        <div class="search-box" contenteditable="true" role="searchbox" aria-label="Search packages" data-field="search" data-placeholder="Search packages..."></div>
+        <select class="filter-select" data-field="filter-type" aria-label="Filter by package type"><option value="">All types</option><option value="npm">npm</option><option value="pypi">PyPI</option><option value="maven">Maven</option></select>
+        <select class="filter-select" data-field="filter-license" aria-label="Filter by license"><option value="">All licenses</option><option value="Apache-2.0">Apache-2.0</option><option value="MIT">MIT</option><option value="BSD-3-Clause">BSD-3-Clause</option><option value="MPL-2.0">MPL-2.0</option><option value="GPL-3.0">GPL-3.0</option><option value="UNLICENSED">UNLICENSED</option></select>
+        <select class="filter-select" data-field="filter-release" aria-label="Filter by release type"><option value="">All releases</option><option value="stable">Stable</option><option value="beta">Beta</option><option value="alpha">Alpha</option></select>
+      </div>
+      <div class="repository-package-list pkg-list" data-field="pkg-list"></div>
+      <div class="repository-empty" data-field="repository-empty" hidden></div>
+      <div class="pagination"><button class="btn btn-text" data-action="page-prev">Previous</button><span data-field="page-info">Page 1</span><button class="btn btn-text" data-action="page-next">Next</button></div>
+    </section>
+
+    <section class="block package-details">
+      <div class="block-head"><div class="block-title"><span class="block-icon violet" aria-hidden="true"><svg class="icon"><use href="#icon-shield-check"></use></svg></span><div><h3>Package details</h3><span class="note">Versions, dependencies and policy inputs</span></div></div><button class="btn btn-text mobile-back" data-action="browser-back" data-back-to="packages">Back to packages</button></div>
       <div class="block-body">
         <div class="selected-summary" data-field="selected-summary"></div>
         <dl class="detail-list" data-field="detail"></dl>
-        <div class="actions">
-          <button class="btn btn-primary" data-action="download">Run policy check</button>
-          <button class="btn" data-action="evaluate">Check only</button>
-        </div>
+        <div class="actions"><button class="btn" data-action="evaluate">Check policy</button><button class="btn btn-primary" data-action="download">Download</button></div>
       </div>
-    </div>
+    </section>
   </div>
 
   <div class="block pipeline-block">
     <div class="block-head"><div class="block-title"><span class="block-icon cyan" aria-hidden="true"><svg class="icon"><use href="#icon-layers"></use></svg></span><div><h3>Curation pipeline</h3><span class="note">Upstream gate to local delivery</span></div></div><span class="note">Five policy stages</span></div>
     <div class="block-body">
+      <div class="age-meter" data-field="age-meter" hidden></div>
       <div class="stepper" data-field="stepper"></div>
+      <div class="stage-detail" data-field="stage-detail" hidden></div>
       <div class="result" data-field="result" hidden>
         <div class="result-icon" data-field="result-icon" aria-hidden="true"></div>
         <div class="result-content">
@@ -627,36 +715,72 @@
   const EVAL_DATE = "2026-04-15";
   const COMPANY_IDS = ["company_a", "company_b", "company_c"];
   const STAGES = ["Upstream Gate", "Mandatory Baseline", "7-Day Curation Rule", "Mode Disposition", "Local Delivery"];
+  const STAGE_RULES = [
+    "Repository assignment and package entitlement",
+    "Required metadata and globally disallowed licenses",
+    "Release type, license, publisher, and maturity rules",
+    "Dry Run permits warnings; Block rejects violations",
+    "Deliver an artifact only after a successful policy check"
+  ];
   const SHORT_REPO = {
     "remote-npm-central": "npm",
     "remote-pypi-org": "pypi",
     "remote-maven-central": "maven",
     "corporate-virtual-repo": "gateway"
   };
+  const LEGACY_TYPES = {
+    "pkg-001": "remote-npm-central", "pkg-002": "remote-npm-central",
+    "pkg-003": "remote-npm-central", "pkg-004": "remote-maven-central",
+    "pkg-005": "remote-pypi-org", "pkg-006": "remote-pypi-org",
+    "pkg-007": "remote-maven-central"
+  };
 
   const state = {
     companies: [],
     selected: { company_a: null, company_b: null, company_c: null },
+    browser: {},
+    packageCache: {},
+    evaluations: {},
+    searchTimers: {},
     logs: [],
     filter: "all",
     lastSignature: null,
     editorCompany: null,
     timers: {},
-    signature: ""
+    signature: "",
+    companyRequestSerial: 0
   };
+  COMPANY_IDS.forEach((id) => {
+    state.browser[id] = {
+      repositoryId: "corporate-virtual-repo", items: [], page: 1, pageSize: 24,
+      total: 0, totalPages: 0, loadedRepository: null, loading: false, error: "",
+      filters: { search: "", type: "", license: "", release: "" }, requestSerial: 0
+    };
+    state.packageCache[id] = {};
+    state.evaluations[id] = null;
+  });
 
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? "" : s)
     .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-  // Keep API payloads unchanged; strip pictographs before rendering in the UI.
   const clean = (s) => String(s == null ? "" : s)
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{2190}-\u{21FF}\u{2B00}-\u{2BFF}]/gu, "")
     .replace(/\s{2,}/g, " ").trim();
   const icon = (name, extraClass) => '<svg class="icon ' + (extraClass || "") + '" aria-hidden="true"><use href="#icon-' + name + '"></use></svg>';
   const divisionTone = (id) => id === "company_a" ? "a" : id === "company_b" ? "b" : "c";
-
   const findCompany = (id) => state.companies.find((c) => c.company_id === id);
+
+  function findPackage(companyId, packageId) {
+    const browserPackage = (state.browser[companyId]?.items || []).find((p) => p.id === packageId);
+    if (browserPackage) return browserPackage;
+    if (state.packageCache[companyId]?.[packageId]) return state.packageCache[companyId][packageId];
+    return (findCompany(companyId)?.packages || []).find((p) => p.id === packageId) || null;
+  }
+
+  function cachePackages(companyId, packages) {
+    (packages || []).forEach((p) => { state.packageCache[companyId][p.id] = p; });
+  }
 
   function modeLabel(mode) { return mode === "dry_run" ? "Dry Run" : "Block"; }
   function modePill(mode) { return '<span class="pill ' + (mode === "dry_run" ? "dry" : "block") + '">' + modeLabel(mode) + '</span>'; }
@@ -675,6 +799,9 @@
   function stageStateText(cls, status) {
     return cls === "passed" ? "Passed" : cls === "warning" ? "Warning" : cls === "blocked" ? "Blocked" : (status || "Pending");
   }
+  function stageResultLabel(cls, status) {
+    return cls === "passed" ? "Pass" : cls === "warning" ? "Warning" : cls === "blocked" ? "Fail" : (status || "Pending");
+  }
   function verdictKind(log) {
     if (log.decision === "REJECTED" || (log.verdict || "").includes("403")) return "blocked";
     if ((log.audit_warnings || []).length || (log.verdict || "").includes("WARNING")) return "warning";
@@ -684,8 +811,30 @@
     const k = verdictKind(log);
     return k === "blocked" ? "403 Blocked" : k === "warning" ? "200 Dry-run warning" : "200 Accepted";
   }
+  function formatBytes(bytes) {
+    if (bytes == null || bytes === "") return "—";
+    const value = Number(bytes);
+    if (!Number.isFinite(value) || value < 0) return "—";
+    const units = ["B", "KB", "MB", "GB"];
+    let size = value;
+    let unit = 0;
+    while (size >= 1024 && unit < units.length - 1) { size /= 1024; unit += 1; }
+    return size.toFixed(unit ? 1 : 0) + " " + units[unit];
+  }
+  function assignedRepositories(company) {
+    return (company?.remote_repository_details || []).filter((r) => r.assigned);
+  }
+  function legacyItemsForRepository(company, repositoryId) {
+    if (!repositoryId) return [];
+    return (company?.packages || []).filter((p) => repositoryId === "corporate-virtual-repo" || LEGACY_TYPES[p.id] === repositoryId).map((p) => ({
+      ...p,
+      repository_id: repositoryId,
+      package_type: p.package_type || ({ "remote-npm-central": "npm", "remote-pypi-org": "pypi", "remote-maven-central": "maven" }[LEGACY_TYPES[p.id]] || "virtual"),
+      sample: false
+    }));
+  }
 
-  /* ---------------- Notifications ---------------- */
+  /* ---------------- Notifications and API ---------------- */
   function notice(head, body, kind) {
     const el = document.createElement("div");
     el.className = "notice " + (kind || "");
@@ -693,7 +842,6 @@
     $("#notices").appendChild(el);
     setTimeout(() => el.remove(), 4200);
   }
-
   async function api(url, options) {
     try { return await fetch(url, options); }
     catch (e) { notice("Gateway unreachable", "Check that the server is running.", "blocked"); throw e; }
@@ -711,7 +859,7 @@
     if (location.hash !== "#" + id) history.replaceState(null, "", "#" + id);
   }
 
-  /* ---------------- Admin: divisions table ---------------- */
+  /* ---------------- Admin: divisions ---------------- */
   function renderDivisions() {
     $("#divisionRows").innerHTML = state.companies.map((c) => {
       const tl = c.timeline || {};
@@ -736,23 +884,17 @@
         '<td><button class="btn-text" data-edit="' + esc(c.company_id) + '">Edit</button></td>' +
       '</tr>';
     }).join("");
-
-    $("#divisionRows").querySelectorAll("[data-mode]").forEach((b) =>
-      b.addEventListener("click", () => setMode(b.dataset.company, b.dataset.mode)));
-    $("#divisionRows").querySelectorAll("[data-edit]").forEach((b) =>
-      b.addEventListener("click", () => openRepoEditor(b.dataset.edit)));
+    $("#divisionRows").querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => setMode(b.dataset.company, b.dataset.mode)));
+    $("#divisionRows").querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => openRepoEditor(b.dataset.edit)));
     if (state.editorCompany) renderRepoEditor();
   }
 
   async function setMode(companyId, mode) {
     try {
-      const res = await api("/api/mode", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company_id: companyId, mode })
-      });
+      const res = await api("/api/mode", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company_id: companyId, mode }) });
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || res.status);
-      applyCompanies(data.companies);
+      applyCompanies(data.companies, true);
       notice("Mode updated", companyId + " is now in " + modeLabel(mode) + " mode.", mode === "dry_run" ? "warning" : "blocked");
       await Promise.all([refreshAudit(), refreshSummary()]);
     } catch (e) { notice("Mode update failed", e.message, "blocked"); }
@@ -762,45 +904,49 @@
     state.editorCompany = state.editorCompany === companyId ? null : companyId;
     renderRepoEditor();
   }
-
   function renderRepoEditor() {
     const box = $("#repoEditor");
     const c = state.editorCompany && findCompany(state.editorCompany);
     if (!c) { box.hidden = true; return; }
     box.hidden = false;
     box.innerHTML =
-      '<div class="editor-head"><h4>Remote repositories · ' + esc(c.company_name) + '</h4>' +
+      '<div class="editor-head"><h4>Repository access · ' + esc(c.division_label) + ' · ' + esc(c.company_name) + '</h4>' +
       '<button class="btn-text" id="closeEditor">Close</button></div>' +
       '<div class="editor-grid">' + (c.remote_repository_details || []).map((r) =>
-        '<button class="repo-option ' + (r.assigned ? "assigned" : "") + '" data-repo="' + esc(r.id) + '">' +
+        '<button class="repo-option ' + (r.assigned ? "assigned" : "") + '" data-repo="' + esc(r.id) + '" data-company="' + esc(c.company_id) + '">' +
           '<div><div class="ro-name mono">' + esc(r.name) + '</div>' +
-          '<div class="ro-eco">' + esc(r.ecosystem) + '</div>' +
-          '<div class="ro-url mono">' + esc(r.endpoint) + '</div></div>' +
+          '<div class="ro-eco">' + esc(c.division_label) + ' · ' + esc(c.company_id) + ' · ' + esc(r.ecosystem) + '</div>' +
+          '<div class="ro-url">Configured upstream repository · ' + esc(r.id) + '</div></div>' +
           '<span class="pill">' + (r.assigned ? "Connected" : "Not assigned") + '</span>' +
         '</button>').join("") + '</div>';
     $("#closeEditor").addEventListener("click", () => { state.editorCompany = null; box.hidden = true; });
-    box.querySelectorAll("[data-repo]").forEach((b) =>
-      b.addEventListener("click", () => toggleRepo(c.company_id, b.dataset.repo)));
+    box.querySelectorAll("[data-repo]").forEach((b) => b.addEventListener("click", () => toggleRepo(c.company_id, b.dataset.repo)));
   }
-
   async function toggleRepo(companyId, repoId) {
     const c = findCompany(companyId);
     if (!c) return;
     const current = c.remote_repositories || [];
     const next = current.includes(repoId) ? current.filter((r) => r !== repoId) : [...current, repoId];
     try {
-      const res = await api("/api/repositories", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company_id: companyId, repositories: next })
-      });
+      const res = await api("/api/repositories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ company_id: companyId, repositories: next }) });
+      if (res.ok) {
+        // The server has committed the YAML update by the time headers arrive.
+        // Render that known state now rather than waiting for a slow JSON body.
+        const optimisticCompanies = state.companies.map((company) => company.company_id === companyId ? {
+          ...company,
+          remote_repositories: next,
+          remote_repository_details: (company.remote_repository_details || []).map((r) => ({ ...r, assigned: next.includes(r.id) })),
+        } : company);
+        applyCompanies(optimisticCompanies, true);
+      }
       const data = await res.json();
       if (!res.ok) throw new Error(data.detail || res.status);
-      applyCompanies(data.companies);
+      applyCompanies(data.companies, true);
       notice("Repository access updated", companyId + " · " + (next.includes(repoId) ? "connected " : "removed ") + repoId);
     } catch (e) { notice("Repository update failed", e.message, "blocked"); }
   }
 
-  /* ---------------- Admin: audit feed ---------------- */
+  /* ---------------- Admin: audit ---------------- */
   async function refreshAudit() {
     try {
       const res = await api("/reports/audit?limit=50");
@@ -808,17 +954,14 @@
       const newest = logs.length ? logs[logs.length - 1] : null;
       const sig = newest ? [newest.timestamp, newest.company_id, newest.package_id, newest.decision].join("|") : null;
       if (state.lastSignature !== null && sig !== state.lastSignature && newest) {
-        if (verdictKind(newest) === "warning")
-          notice("Dry-run warning", (newest.package_name || newest.package_id) + "@" + newest.version + " · " + newest.company_id, "warning");
-        else if (verdictKind(newest) === "blocked")
-          notice("Security block", (newest.package_name || newest.package_id) + "@" + newest.version + " · " + newest.company_id, "blocked");
+        if (verdictKind(newest) === "warning") notice("Dry-run warning", (newest.package_name || newest.package_id) + "@" + newest.version + " · " + newest.company_id, "warning");
+        else if (verdictKind(newest) === "blocked") notice("Security block", (newest.package_name || newest.package_id) + "@" + newest.version + " · " + newest.company_id, "blocked");
       }
       state.lastSignature = sig;
       state.logs = logs;
       renderAudit();
     } catch (e) {}
   }
-
   async function refreshSummary() {
     try {
       const s = await (await api("/reports/summary")).json();
@@ -827,7 +970,6 @@
       $("#m-rejected").textContent = s.rejected;
     } catch (e) {}
   }
-
   function renderAudit() {
     const rows = state.logs.filter((l) => state.filter === "all" || verdictKind(l) === state.filter).slice().reverse();
     const body = $("#auditRows");
@@ -845,22 +987,244 @@
     }).join("");
   }
 
-  /* ---------------- Division views ---------------- */
-  function buildDivisionViews() {
-    const tpl = $("#divisionTemplate");
-    COMPANY_IDS.forEach((id) => {
-      const view = $("#view-" + id);
-      if (!view.querySelector(".division-header")) view.appendChild(tpl.content.cloneNode(true));
-      view.querySelector('[data-field="pkg-list"]').addEventListener("click", (e) => {
-        const row = e.target.closest(".pkg-row");
-        if (!row) return;
-        state.selected[id] = row.dataset.pkgId;
-        view.querySelectorAll(".pkg-row").forEach((r) => r.classList.toggle("selected", r === row));
-        renderSelected(id);
-      });
-      view.querySelector('[data-action="download"]').addEventListener("click", () => runCheck(id, true));
-      view.querySelector('[data-action="evaluate"]').addEventListener("click", () => runCheck(id, false));
-    });
+  /* ---------------- Repository browser ---------------- */
+  function setMobileStep(companyId, step) {
+    const browser = $("#view-" + companyId).querySelector('[data-field="repository-browser"]');
+    if (browser) browser.dataset.mobileStep = step;
+  }
+
+  function renderRepositoryList(company) {
+    const view = $("#view-" + company.company_id);
+    const list = view.querySelector('[data-field="repository-list"]');
+    const assigned = assignedRepositories(company);
+    if (!assigned.length) {
+      list.innerHTML = '<div class="repository-empty">No repository assigned. Ask an admin to assign a repository.</div>';
+      return;
+    }
+    list.innerHTML = assigned.map((r) => {
+      const active = state.browser[company.company_id].repositoryId === r.id;
+      return '<button class="repository-row ' + (active ? "active" : "") + '" data-repository-id="' + esc(r.id) + '">' +
+        '<span class="repository-row-icon" aria-hidden="true">' + icon(r.type === "virtual" ? "layers" : "database") + '</span>' +
+        '<span class="repository-row-copy"><span class="repository-row-name">' + esc(r.name) + '</span><span class="repository-row-meta">' + esc(r.ecosystem) + ' · ' + esc(r.type) + '</span></span>' +
+      '</button>';
+    }).join("");
+  }
+
+  function packageRowHTML(p, selected, company) {
+    const bad = p.status ? p.status !== "pass" : false;
+    const blocked = bad && company?.mode === "block";
+    const statusClass = p.status ? (blocked ? "blocked" : bad ? "warning" : "passed") : "";
+    const statusLabel = p.status ? (blocked ? "Blocked" : bad ? "Warning" : "Pass") : (p.package_type || "Artifact");
+    const tone = p.release_type === "beta" || p.release_type === "alpha" ? "violet" : blocked ? "red" : bad ? "amber" : "teal";
+    const age = p.age_days == null ? "—" : p.age_days + " days old";
+    return '<button class="pkg-row repository-package-row ' + (selected ? "selected" : "") + '" data-pkg-id="' + esc(p.id) + '" data-repository-id="' + esc(p.repository_id || state.browser[company.company_id].repositoryId || "") + '">' +
+      '<span class="pkg-icon ' + tone + '" aria-hidden="true">' + icon("package") + '</span>' +
+      '<span class="pkg-copy"><span class="pr-name">' + esc(p.name) + '</span><span class="pr-meta">' + esc(p.coordinates || (p.name + "@" + p.version)) + '</span>' +
+        '<span class="pkg-tags"><span class="pkg-tag">' + esc(age) + '</span><span class="pkg-tag">' + esc(p.license) + '</span><span class="pkg-tag">' + esc(p.release_type) + '</span><span class="pkg-tag">' + esc(p.publisher) + '</span></span></span>' +
+      '<span class="pkg-side"><span class="pill ' + statusClass + '">' + esc(statusLabel) + '</span>' + icon("arrow") + '</span>' +
+    '</button>';
+  }
+
+  function renderRepositoryPackages(companyId) {
+    const view = $("#view-" + companyId);
+    const browser = state.browser[companyId];
+    const company = findCompany(companyId);
+    const list = view.querySelector('[data-field="pkg-list"]');
+    const empty = view.querySelector('[data-field="repository-empty"]');
+    const items = browser.items || [];
+    list.innerHTML = items.map((p) => packageRowHTML(p, p.id === state.selected[companyId], company)).join("");
+    cachePackages(companyId, items);
+    if (!browser.repositoryId) {
+      empty.hidden = false;
+      empty.textContent = "No repository assigned. Ask an admin to assign a repository.";
+    } else if (browser.error) {
+      empty.hidden = false;
+      empty.textContent = browser.error;
+    } else if (!items.length && browser.loading) {
+      empty.hidden = false;
+      empty.textContent = "Loading packages...";
+    } else if (!items.length) {
+      empty.hidden = false;
+      empty.textContent = "No packages match these search and filter criteria.";
+    } else {
+      empty.hidden = true;
+      empty.textContent = "";
+    }
+    const repository = assignedRepositories(company).find((r) => r.id === browser.repositoryId);
+    view.querySelector('[data-field="repository-title"]').textContent = repository ? repository.name : "Packages";
+    const count = browser.repositoryId ? (browser.total || items.length) + " packages" : "No repositories";
+    view.querySelector('[data-field="repository-count"]').textContent = count;
+    const pkgCount = view.querySelector('[data-field="pkg-count"]');
+    if (pkgCount) pkgCount.textContent = count;
+    view.querySelector('[data-field="page-info"]').textContent = "Page " + browser.page + " of " + Math.max(browser.totalPages, 1);
+    view.querySelector('[data-action="page-prev"]').disabled = browser.page <= 1 || browser.loading;
+    view.querySelector('[data-action="page-next"]').disabled = browser.page >= browser.totalPages || browser.loading || !browser.totalPages;
+  }
+
+  function renderAgeMeter(companyId, pkg) {
+    const view = $("#view-" + companyId);
+    const meter = view.querySelector('[data-field="age-meter"]');
+    const evaluation = state.evaluations[companyId];
+    const age = evaluation?.package_age_days ?? pkg?.age_days;
+    if (age == null || !pkg) { meter.hidden = true; return; }
+    const threshold = evaluation?.minimum_age_days ?? 7;
+    const maximum = Math.max(14, threshold * 2, Number(age) || 0);
+    const width = Math.max(0, Math.min(100, (Number(age) / maximum) * 100));
+    const thresholdWidth = Math.max(0, Math.min(100, (threshold / maximum) * 100));
+    const kind = Number(age) < threshold ? "warning" : "passed";
+    meter.hidden = false;
+    meter.innerHTML = '<div class="age-meter-head"><span class="age-meter-title">Package age against the 7-day threshold</span><span class="age-meter-value">' + esc(age) + ' days old · threshold ' + esc(threshold) + ' days</span></div>' +
+      '<div class="age-track"><div class="age-fill ' + kind + '" style="width:' + width + '%"></div><span class="age-threshold" style="left:' + thresholdWidth + '%"></span></div>' +
+      '<div class="age-labels"><span>0 days</span><span>7-day threshold</span><span>' + esc(maximum) + '+ days</span></div>';
+  }
+
+  function renderSelected(companyId) {
+    const company = findCompany(companyId);
+    const view = $("#view-" + companyId);
+    const p = findPackage(companyId, state.selected[companyId]);
+    const summary = view.querySelector('[data-field="selected-summary"]');
+    const actions = view.querySelectorAll('[data-action="evaluate"], [data-action="download"]');
+    if (!p) {
+      summary.innerHTML = '<span class="selected-package-icon blue" aria-hidden="true">' + icon("package") + '</span><div class="selected-package-copy"><span class="selected-eyebrow">Selected artifact</span><div class="selected-name">Choose a package</div></div>';
+      view.querySelector('[data-field="detail"]').innerHTML = "";
+      actions.forEach((button) => { button.disabled = true; });
+      view.querySelector('[data-field="age-meter"]').hidden = true;
+      return;
+    }
+    cachePackages(companyId, [p]);
+    const bad = p.status ? p.status !== "pass" : false;
+    const blocked = bad && company?.mode === "block";
+    const statusClass = p.status ? (blocked ? "blocked" : bad ? "warning" : "passed") : "";
+    const statusLabel = p.status ? (blocked ? "Blocked" : bad ? "Warning" : "Pass") : (p.package_type || "Artifact");
+    const tone = p.release_type === "beta" || p.release_type === "alpha" ? "violet" : blocked ? "red" : bad ? "amber" : "teal";
+    summary.innerHTML = '<span class="selected-package-icon ' + tone + '" aria-hidden="true">' + icon("package") + '</span>' +
+      '<div class="selected-package-copy"><span class="selected-eyebrow">Selected artifact</span><div class="selected-name">' + esc(p.name) + '</div><div class="selected-version">Version ' + esc(p.version || "—") + ' · ' + esc(p.repository_id || state.browser[companyId].repositoryId || "") + '</div></div>' +
+      '<span class="pill ' + statusClass + '">' + esc(statusLabel) + '</span>';
+    const dependencies = (p.dependencies || []).length ? p.dependencies.map((d) => d.name + "@" + d.version).join(", ") : "None recorded";
+    const versions = (p.versions || []).length ? p.versions.join(", ") : p.version;
+    view.querySelector('[data-field="detail"]').innerHTML = [
+      ["Name", p.name], ["Package ID", p.id], ["Versions", versions],
+      ["Coordinates", p.coordinates || (p.name + "@" + p.version)],
+      ["Publisher", p.publisher], ["License", p.license], ["Release type", p.release_type],
+      ["Release date", p.release_date], ["Age", p.age_days == null ? "—" : p.age_days + " days"],
+      ["Size", formatBytes(p.size_bytes)], ["Dependencies", dependencies]
+    ].map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(clean(v)) + "</dd>").join("");
+    actions.forEach((button) => { button.disabled = !state.browser[companyId].repositoryId; });
+    renderAgeMeter(companyId, p);
+  }
+
+  async function loadRepositoryPackages(companyId, page) {
+    const browser = state.browser[companyId];
+    const repositoryId = browser.repositoryId;
+    if (!repositoryId) { renderRepositoryPackages(companyId); return; }
+    const serial = ++browser.requestSerial;
+    browser.loading = true;
+    browser.error = "";
+    browser.page = page || 1;
+    renderRepositoryPackages(companyId);
+    const params = new URLSearchParams({ company_id: companyId, page: String(browser.page), page_size: String(browser.pageSize) });
+    Object.entries(browser.filters).forEach(([key, value]) => { if (value) params.set(key, value); });
+    try {
+      const res = await fetch("/repositories/" + encodeURIComponent(repositoryId) + "/packages?" + params.toString());
+      const data = await res.json().catch(() => ({}));
+      if (serial !== browser.requestSerial || browser.repositoryId !== repositoryId) return;
+      if (!res.ok) {
+        browser.items = [];
+        browser.error = data.detail || "This repository is not available to the company.";
+        browser.total = 0;
+        browser.totalPages = 0;
+        if (state.selected[companyId]) {
+          state.selected[companyId] = null;
+          resetStepper(companyId);
+        }
+      } else {
+        browser.items = data.items || data.packages || [];
+        browser.total = data.total || 0;
+        browser.totalPages = data.total_pages || 0;
+        browser.page = data.page || browser.page;
+        browser.error = "";
+        cachePackages(companyId, browser.items);
+        if (!browser.items.some((p) => p.id === state.selected[companyId])) {
+          const nextSelected = browser.items.length ? browser.items[0].id : null;
+          if (state.selected[companyId] !== nextSelected) resetStepper(companyId);
+          state.selected[companyId] = nextSelected;
+          state.evaluations[companyId] = null;
+        }
+      }
+    } catch (e) {
+      if (serial === browser.requestSerial) browser.error = "Could not load this repository. Try again.";
+    } finally {
+      if (serial === browser.requestSerial) {
+        browser.loading = false;
+        browser.loadedRepository = browser.error ? null : browser.repositoryId;
+        renderRepositoryPackages(companyId);
+        renderSelected(companyId);
+      }
+    }
+  }
+
+  function selectRepository(companyId, repositoryId) {
+    const browser = state.browser[companyId];
+    if (browser.repositoryId === repositoryId) { setMobileStep(companyId, "packages"); return; }
+    browser.repositoryId = repositoryId;
+    browser.loadedRepository = null;
+    browser.items = legacyItemsForRepository(findCompany(companyId), repositoryId);
+    browser.page = 1;
+    browser.total = browser.items.length;
+    browser.totalPages = 1;
+    browser.requestSerial += 1;
+    state.selected[companyId] = browser.items.length ? browser.items[0].id : null;
+    state.evaluations[companyId] = null;
+    cachePackages(companyId, browser.items);
+    resetStepper(companyId);
+    renderRepositoryList(findCompany(companyId));
+    renderRepositoryPackages(companyId);
+    renderSelected(companyId);
+    setMobileStep(companyId, "packages");
+    loadRepositoryPackages(companyId, 1);
+  }
+
+  function selectPackage(companyId, packageId) {
+    state.selected[companyId] = packageId;
+    state.evaluations[companyId] = null;
+    resetStepper(companyId);
+    renderRepositoryPackages(companyId);
+    renderSelected(companyId);
+    setMobileStep(companyId, "details");
+  }
+
+  function ensureBrowser(company) {
+    const browser = state.browser[company.company_id];
+    const assigned = assignedRepositories(company);
+    let changed = false;
+    if (!assigned.length) {
+      const needsReset = browser.repositoryId !== null || browser.loading || browser.loadedRepository !== null || !!state.evaluations[company.company_id];
+      if (needsReset) browser.requestSerial += 1;
+      browser.loading = false;
+      if (browser.repositoryId !== null || needsReset) changed = true;
+      browser.repositoryId = null;
+      browser.loadedRepository = null;
+      browser.items = [];
+      browser.total = 0;
+      browser.totalPages = 0;
+      state.selected[company.company_id] = null;
+      return changed;
+    }
+    if (!assigned.some((r) => r.id === browser.repositoryId)) {
+      // Invalidate an in-flight request for the removed repository before
+      // loading the fallback repository selected by the admin update.
+      browser.requestSerial += 1;
+      browser.loading = false;
+      browser.repositoryId = (assigned.find((r) => r.id === "corporate-virtual-repo") || assigned[0]).id;
+      browser.loadedRepository = null;
+      browser.items = [];
+      browser.page = 1;
+      browser.total = 0;
+      browser.totalPages = 0;
+      state.selected[company.company_id] = null;
+      changed = true;
+    }
+    return changed;
   }
 
   function renderDivision(c) {
@@ -871,65 +1235,35 @@
     f("division-monogram").textContent = divisionName.replace(/^Company\s+/i, "").charAt(0).toUpperCase() || "A";
     f("mode-pill").outerHTML = modePill(c.mode).replace('class="pill', 'data-field="mode-pill" class="pill');
     f("rule").textContent = clean(c.policy_label || "");
-    f("pkg-count").textContent = (c.packages || []).length + " curated packages";
-
-    const pkgs = c.packages || [];
-    if (!state.selected[c.company_id] && pkgs.length) state.selected[c.company_id] = pkgs[0].id;
-    const sel = state.selected[c.company_id];
-    f("pkg-list").innerHTML = pkgs.map((p) => {
-      const bad = p.status !== "pass";
-      const blocked = bad && c.mode === "block";
-      const statusClass = blocked ? "blocked" : bad ? "warning" : "passed";
-      const statusLabel = blocked ? "Blocked" : bad ? "Warning" : "Pass";
-      const tone = p.release_type === "beta" ? "violet" : blocked ? "red" : bad ? "amber" : "teal";
-      return '<button class="pkg-row ' + (p.id === sel ? "selected" : "") + '" data-pkg-id="' + esc(p.id) + '">' +
-        '<span class="pkg-icon ' + tone + '" aria-hidden="true">' + icon("package") + '</span>' +
-        '<span class="pkg-copy"><span class="pr-name">' + esc(p.name) + '</span>' +
-          '<span class="pr-meta">' + esc(p.coordinates || (p.name + "@" + p.version)) + '</span>' +
-          '<span class="pkg-tags"><span class="pkg-tag">' + esc(p.age_days) + ' days old</span><span class="pkg-tag">' + esc(p.license) + '</span><span class="pkg-tag">' + esc(p.release_type) + '</span><span class="pkg-tag">' + esc(p.publisher) + '</span></span></span>' +
-        '<span class="pkg-side"><span class="pill ' + statusClass + '">' + statusLabel + '</span>' + icon("arrow") + '</span>' +
-      '</button>';
-    }).join("");
-    renderSelected(c.company_id);
-  }
-
-  function renderSelected(companyId) {
-    const c = findCompany(companyId);
-    const view = $("#view-" + companyId);
-    const p = c && (c.packages || []).find((x) => x.id === state.selected[companyId]);
-    const summary = view.querySelector('[data-field="selected-summary"]');
-    if (!p) {
-      view.querySelector('[data-field="detail"]').innerHTML = "";
-      if (summary) summary.innerHTML = '<span class="selected-package-icon blue">' + icon("package") + '</span><div class="selected-package-copy"><span class="selected-eyebrow">Selected artifact</span><div class="selected-name">Choose a package</div></div>';
-      return;
+    cachePackages(c.company_id, c.packages || []);
+    const changed = ensureBrowser(c);
+    if (changed) resetStepper(c.company_id);
+    const browser = state.browser[c.company_id];
+    if (changed || !browser.loadedRepository) {
+      browser.items = legacyItemsForRepository(c, browser.repositoryId);
+      browser.total = browser.items.length;
+      browser.totalPages = browser.items.length ? 1 : 0;
+      cachePackages(c.company_id, browser.items);
+      if (!state.selected[c.company_id] && browser.items.length) state.selected[c.company_id] = browser.items[0].id;
     }
-    const bad = p.status !== "pass";
-    const blocked = bad && c.mode === "block";
-    const statusClass = blocked ? "blocked" : bad ? "warning" : "passed";
-    const statusLabel = blocked ? "Blocked" : bad ? "Warning" : "Pass";
-    const tone = p.release_type === "beta" ? "violet" : blocked ? "red" : bad ? "amber" : "teal";
-    if (summary) summary.innerHTML =
-      '<span class="selected-package-icon ' + tone + '" aria-hidden="true">' + icon("package") + '</span>' +
-      '<div class="selected-package-copy"><span class="selected-eyebrow">Selected artifact</span><div class="selected-name">' + esc(p.name) + '</div><div class="selected-version">Version ' + esc(p.version || "—") + '</div></div>' +
-      '<span class="pill ' + statusClass + '">' + statusLabel + '</span>';
-    view.querySelector('[data-field="detail"]').innerHTML = [
-      ["Name", p.name], ["Coordinates", p.coordinates || (p.name + "@" + p.version)],
-      ["Package ID", p.id], ["Age", p.age_days + " days (" + p.release_date + ")"],
-      ["Release type", p.release_type], ["License", p.license], ["Publisher", p.publisher],
-      ["Classification", clean(p.tag)]
-    ].map(([k, v]) => "<dt>" + esc(k) + "</dt><dd>" + esc(clean(v)) + "</dd>").join("");
+    renderRepositoryList(c);
+    renderRepositoryPackages(c.company_id);
+    renderSelected(c.company_id);
+    if (browser.repositoryId && !browser.loading && browser.loadedRepository !== browser.repositoryId) loadRepositoryPackages(c.company_id, 1);
   }
 
+  /* ---------------- Graphical policy check ---------------- */
   function resetStepper(companyId) {
-    const stepper = $("#view-" + companyId).querySelector('[data-field="stepper"]');
-    stepper.innerHTML = STAGES.map((name, i) =>
-      '<div class="stage"><div class="stage-mark">' + (i + 1) + '</div>' +
-      '<div class="stage-name">' + esc(name) + '</div><div class="stage-state">Pending</div></div>').join("");
+    state.evaluations[companyId] = null;
     const view = $("#view-" + companyId);
+    const stepper = view.querySelector('[data-field="stepper"]');
+    stepper.innerHTML = STAGES.map((name, i) =>
+      '<div class="stage" role="button" tabindex="0" data-stage-index="' + i + '"><div class="stage-mark">' + (i + 1) + '</div>' +
+      '<div class="stage-name">' + esc(name) + '</div><div class="stage-state">Pending</div></div>').join("");
     view.querySelector('[data-field="result"]').hidden = true;
     view.querySelector('[data-field="assessment"]').hidden = true;
+    view.querySelector('[data-field="stage-detail"]').hidden = true;
   }
-
   function startStepper(companyId) {
     const t = state.timers[companyId];
     if (t) { t.timeouts.forEach(clearTimeout); t.intervals.forEach(clearInterval); }
@@ -944,7 +1278,6 @@
     state.timers[companyId] = { timeouts, intervals: [] };
     return stages;
   }
-
   function finishStepper(companyId, stages, pipelineSteps) {
     const t = state.timers[companyId];
     if (t) t.timeouts.forEach(clearTimeout);
@@ -957,7 +1290,17 @@
       el.querySelector(".stage-state").textContent = stageStateText(cls, s && s.status);
     });
   }
-
+  function showStageDetail(companyId, index) {
+    const view = $("#view-" + companyId);
+    const detail = view.querySelector('[data-field="stage-detail"]');
+    const evaluation = state.evaluations[companyId];
+    const step = evaluation?.pipeline_steps?.[index];
+    const cls = step ? stageClass(step.status) : "";
+    const status = step ? stageResultLabel(cls, step.status) : "Pending";
+    detail.hidden = false;
+    detail.innerHTML = '<div class="stage-detail-head"><div><span class="eyebrow">Stage ' + (index + 1) + ' of 5</span><h4>' + esc(step?.label || STAGES[index]) + '</h4></div><span class="pill ' + cls + '">' + esc(status) + '</span></div>' +
+      '<dl class="stage-detail-grid"><dt>Rule</dt><dd>' + esc(step?.rule || STAGE_RULES[index]) + '</dd><dt>Actual value</dt><dd>' + esc(step?.actual_value || "Run a policy check to see this package value.") + '</dd><dt>Stage detail</dt><dd>' + esc(step?.detail || "Not run yet.") + '</dd></dl>';
+  }
   function showResult(companyId, data) {
     const view = $("#view-" + companyId);
     const box = view.querySelector('[data-field="result"]');
@@ -965,7 +1308,7 @@
     const risk = data.risk_and_impact || data.risk_and_impact_assessment || {};
     const kind = n.kind === "warning" ? "warning" : n.kind === "blocked" ? "blocked" : "passed";
     const reason = (data.audit_warnings || [])[0] || (data.rejection_reasons || [])[0] || "All mandatory baselines and division policies satisfied.";
-
+    state.evaluations[companyId] = data;
     box.className = "result " + kind;
     box.hidden = false;
     const resultIcon = view.querySelector('[data-field="result-icon"]');
@@ -973,38 +1316,31 @@
     view.querySelector('[data-field="result-title"]').textContent = clean(n.title || "");
     view.querySelector('[data-field="result-reason"]').textContent = "Reason: " + clean(reason);
     view.querySelector('[data-field="result-next"]').textContent = "Next step: " + clean(risk.recommended_action || "");
-
     const assess = view.querySelector('[data-field="assessment"]');
-    const pros = data.security_pros || [];
-    const cons = data.security_cons || [];
     const list = (items) => items.length ? items.map((x) => "<li>" + esc(clean(x)) + "</li>").join("") : '<li>None recorded.</li>';
-    const level = (risk.security_risk_level || "Medium").toLowerCase();
     assess.hidden = false;
-    assess.innerHTML =
-      '<div class="pros"><h4>Security pros</h4><ul>' + list(pros) + '</ul></div>' +
-      '<div class="cons"><h4>Security cons</h4><ul>' + list(cons) + '</ul></div>' +
-      '<div class="impact"><h4>Operational impact</h4>' +
-        '<div class="ib-label">Risk level</div><div class="ib-value ' + esc(level) + '">' + esc(risk.security_risk_level || "—") + '</div>' +
-        '<div class="ib-label">Build impact</div><div class="ib-value">' + esc(clean(risk.operational_impact || "—")) + '</div>' +
-      '</div>';
+    assess.innerHTML = '<div class="pros"><h4>Security pros</h4><ul>' + list(data.security_pros || []) + '</ul></div>' +
+      '<div class="cons"><h4>Security cons</h4><ul>' + list(data.security_cons || []) + '</ul></div>' +
+      '<div class="impact"><h4>Operational impact</h4><div class="ib-label">Risk level</div><div class="ib-value">' + esc(risk.security_risk_level || "—") + '</div><div class="ib-label">Build impact</div><div class="ib-value">' + esc(clean(risk.operational_impact || "—")) + '</div></div>';
+    renderAgeMeter(companyId, findPackage(companyId, state.selected[companyId]));
+    showStageDetail(companyId, 0);
   }
 
   async function runCheck(companyId, download) {
-    const pkgId = state.selected[companyId];
-    if (!pkgId) return;
+    const pkg = findPackage(companyId, state.selected[companyId]);
+    if (!pkg) return;
     const view = $("#view-" + companyId);
-    const btn = view.querySelector('[data-action="' + (download ? "download" : "evaluate") + '"]');
-    const label = download ? "Run policy check" : "Check only";
+    const button = view.querySelector('[data-action="' + (download ? "download" : "evaluate") + '"]');
+    const label = download ? "Download" : "Check policy";
+    const repositoryId = pkg.repository_id || state.browser[companyId].repositoryId;
+    const payload = { company_id: companyId, package_id: pkg.id, evaluation_date: EVAL_DATE };
+    if (repositoryId) payload.repository_id = repositoryId;
     const stages = startStepper(companyId);
-    btn.disabled = true;
-    btn.textContent = "Running...";
-
+    button.disabled = true;
+    button.textContent = download ? "Downloading..." : "Checking...";
     const started = Date.now();
     try {
-      const res = await api(download ? "/download" : "/evaluate", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company_id: companyId, package_id: pkgId, evaluation_date: EVAL_DATE })
-      });
+      const res = await api(download ? "/download" : "/evaluate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       let data;
       if (download && res.ok) {
         const blob = await res.blob();
@@ -1013,12 +1349,10 @@
         await new Promise((r) => setTimeout(r, Math.max(0, 650 - (Date.now() - started))));
         finishStepper(companyId, stages, data.pipeline_steps);
         showResult(companyId, data);
-        const c = findCompany(companyId);
-        const p = (c && c.packages || []).find((x) => x.id === pkgId);
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = (p ? p.name + "-" + p.version : pkgId) + ".tar.gz";
+        a.download = (pkg.name || pkg.id) + "-" + (pkg.version || "artifact") + ".tar.gz";
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1034,13 +1368,57 @@
       finishStepper(companyId, stages, []);
       showResult(companyId, { notification: { kind: "blocked", title: "Request failed: no artifact delivered." }, risk_and_impact: { recommended_action: "Retry the check." } });
     } finally {
-      btn.disabled = false;
-      btn.textContent = label;
+      button.disabled = false;
+      button.textContent = label;
     }
   }
 
-  /* ---------------- State sync ---------------- */
-  function applyCompanies(companies) {
+  /* ---------------- Events and state sync ---------------- */
+  function buildDivisionViews() {
+    const tpl = $("#divisionTemplate");
+    COMPANY_IDS.forEach((id) => {
+      const view = $("#view-" + id);
+      if (!view.querySelector(".division-header")) view.appendChild(tpl.content.cloneNode(true));
+      if (view.dataset.eventsBound === "true") return;
+      view.dataset.eventsBound = "true";
+      view.querySelector('[data-field="repository-list"]').addEventListener("click", (e) => {
+        const row = e.target.closest("[data-repository-id]");
+        if (row) selectRepository(id, row.dataset.repositoryId);
+      });
+      view.querySelector('[data-field="pkg-list"]').addEventListener("click", (e) => {
+        const row = e.target.closest(".pkg-row");
+        if (row) selectPackage(id, row.dataset.pkgId);
+      });
+      const search = view.querySelector('[data-field="search"]');
+      search.addEventListener("input", (e) => {
+        clearTimeout(state.searchTimers[id]);
+        state.searchTimers[id] = setTimeout(() => {
+          state.browser[id].filters.search = e.currentTarget.textContent.trim();
+          loadRepositoryPackages(id, 1);
+        }, 250);
+      });
+      search.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); clearTimeout(state.searchTimers[id]); state.browser[id].filters.search = e.currentTarget.textContent.trim(); loadRepositoryPackages(id, 1); }
+      });
+      [["filter-type", "type"], ["filter-license", "license"], ["filter-release", "release"]].forEach(([field, key]) => {
+        view.querySelector('[data-field="' + field + '"]').addEventListener("change", (e) => {
+          state.browser[id].filters[key] = e.currentTarget.value;
+          loadRepositoryPackages(id, 1);
+        });
+      });
+      view.querySelector('[data-action="page-prev"]').addEventListener("click", () => loadRepositoryPackages(id, state.browser[id].page - 1));
+      view.querySelector('[data-action="page-next"]').addEventListener("click", () => loadRepositoryPackages(id, state.browser[id].page + 1));
+      view.querySelectorAll('[data-action="browser-back"]').forEach((button) => button.addEventListener("click", () => setMobileStep(id, button.dataset.backTo)));
+      const stepper = view.querySelector('[data-field="stepper"]');
+      stepper.addEventListener("click", (e) => { const stage = e.target.closest(".stage"); if (stage) showStageDetail(id, Number(stage.dataset.stageIndex)); });
+      stepper.addEventListener("keydown", (e) => { const stage = e.target.closest(".stage"); if (stage && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); showStageDetail(id, Number(stage.dataset.stageIndex)); } });
+      view.querySelector('[data-action="download"]').addEventListener("click", () => runCheck(id, true));
+      view.querySelector('[data-action="evaluate"]').addEventListener("click", () => runCheck(id, false));
+    });
+  }
+
+  function applyCompanies(companies, fromMutation = false) {
+    if (fromMutation) state.companyRequestSerial += 1;
     const next = companies || [];
     const sig = JSON.stringify(next);
     state.companies = next;
@@ -1054,31 +1432,31 @@
     });
     renderDivisions();
   }
-
   async function loadCompanies() {
+    const serial = ++state.companyRequestSerial;
     const res = await api("/companies");
     if (!res.ok) throw new Error("Failed to load company policies");
-    applyCompanies(await res.json());
+    const companies = await res.json();
+    // A poll started before an admin mutation may finish afterwards. Never
+    // let that older response overwrite the mutation's fresher state.
+    if (serial !== state.companyRequestSerial) return;
+    applyCompanies(companies);
   }
-
   async function init() {
     buildDivisionViews();
     COMPANY_IDS.forEach(resetStepper);
     try { await loadCompanies(); }
     catch (e) { notice("Could not load policies", "Retrying in 5s.", "blocked"); setTimeout(init, 5000); return; }
     activateTab((location.hash || "").replace("#", ""));
-
     document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => activateTab(b.dataset.tab)));
     document.querySelectorAll(".filter").forEach((b) => b.addEventListener("click", () => {
       state.filter = b.dataset.filter;
       document.querySelectorAll(".filter").forEach((x) => x.classList.toggle("active", x === b));
       renderAudit();
     }));
-
     await Promise.all([refreshAudit(), refreshSummary()]);
     setInterval(() => { refreshAudit(); refreshSummary(); loadCompanies(); }, 1500);
   }
-
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
   else init();
 })();
